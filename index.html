@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#351078">
+  <title>WORDO - The World of Words</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- ANIMATED BACKGROUND -->
+  <div class="animated-background">
+    <div class="purple-glow glow-one"></div>
+    <div class="purple-glow glow-two"></div>
+    <div class="purple-glow glow-three"></div>
+    <div class="stars" id="stars"></div>
+    <div class="floating-letters" id="floatingLetters"></div>
+  </div>
+
+  <div id="diamondEffects"></div>
+
+  <!-- NAVIGATION -->
+  <header class="navbar">
+    <div class="brand">
+      <span class="brand-diamond">◆</span>
+      <span>WORDO</span>
+    </div>
+
+    <div class="nav-right">
+      <div class="diamond-display" id="diamondDisplay">
+        💎 <span id="diamonds">60</span>
+      </div>
+
+      <button id="musicToggle" class="music-button">
+        🎵 Music ON
+      </button>
+
+      <input
+        id="musicVolume"
+        class="music-volume"
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        value="0.3"
+        aria-label="Music volume"
+      >
+    </div>
+  </header>
+
+  <!-- HOME SCREEN -->
+  <main id="homeScreen" class="home-screen">
+    <section class="home-hero">
+
+      <div class="hero-sparkle sparkle-one">✦</div>
+      <div class="hero-sparkle sparkle-two">✧</div>
+      <div class="hero-sparkle sparkle-three">✦</div>
+      <div class="hero-sparkle sparkle-four">✧</div>
+
+      <div class="hero-content">
+
+        <div class="welcome-label">
+          ✨ THE ULTIMATE WORD ADVENTURE ✨
+        </div>
+
+        <h1 class="hero-title">
+          THE <span>WORLD</span> OF WORDO
+        </h1>
+
+        <p class="hero-subtitle">
+          26 Letters. 1,100 Levels. Endless Adventures.
+        </p>
+
+        <p class="hero-description">
+          Discover words, explore the world and collect diamonds!
+        </p>
+
+        <button id="playButton" class="play-button">
+          PLAY NOW <span>✦</span>
+        </button>
+
+        <div class="home-menu-buttons">
+          <button id="puzzlesButton" class="home-small-button">
+            🌟 Puzzles
+          </button>
+
+          <button id="rewardsButton" class="home-small-button">
+            💎 Rewards
+          </button>
+
+          <button id="aboutButton" class="home-small-button">
+            ✨ About
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="home-footer">
+      MADE WITH MAGIC <span>✦</span> POWERED BY WORDO
+    </div>
+  </main>
+
+  <!-- PLAY TRANSITION -->
+  <div id="playTransition" class="play-transition" style="display:none;">
+    <div class="transition-content">
+      <div class="transition-ring"></div>
+      <h1>WORDO</h1>
+      <p>YOUR ADVENTURE BEGINS...</p>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <main id="gameScreen" class="game-screen" style="display:none;">
+
+    <div class="game-topbar">
+      <button id="backButton" class="secondary-button">
+        ← HOME
+      </button>
+
+      <div class="game-diamonds">
+        💎 <span id="gameDiamonds">60</span>
+      </div>
+    </div>
+
+    <section class="game-container">
+
+      <div class="game-heading">
+        <div class="level-character" id="levelCharacter">🐾</div>
+
+        <h1 id="levelTitle">Level 1 - Animals</h1>
+
+        <h2 id="topicTitle">ANIMALS</h2>
+
+        <p id="topicDescription">
+          Discover animals from A to Z!
+        </p>
+      </div>
+
+      <!-- PROGRESS -->
+      <section class="progress-panel">
+
+        <div class="progress-stats">
+
+          <div class="progress-stat correct-stat">
+            <span class="stat-number" id="correctCount">0</span>
+            <span class="stat-label">CORRECT</span>
+          </div>
+
+          <div class="progress-stat wrong-stat">
+            <span class="stat-number" id="wrongCount">0</span>
+            <span class="stat-label">WRONG</span>
+          </div>
+
+          <div class="progress-stat remaining-stat">
+            <span class="stat-number" id="remainingCount">24</span>
+            <span class="stat-label">TO NEXT LEVEL</span>
+          </div>
+
+        </div>
+
+        <div class="progress-message" id="progressText">
+          You need 24 correct answers to unlock the next level!
+        </div>
+
+        <div class="progress-bar">
+          <div id="progressBar" class="progress-fill"></div>
+        </div>
+
+      </section>
+
+      <!-- PUZZLE -->
+      <section class="puzzle-card">
+
+        <div class="alphabet-grid" id="alphabetGrid"></div>
+
+        <div class="game-actions">
+
+          <button id="hintButton" class="hint-button">
+            💡 GET A HINT (10 💎)
+          </button>
+
+          <button id="checkAnswers" class="check-button">
+            CHECK ANSWERS ✓
+          </button>
+
+        </div>
+
+        <p id="hintMessage" class="hint-message"></p>
+
+        <div id="messageCard" class="message-card" style="display:none;">
+
+          <div id="levelMessageIcon">⭐</div>
+
+          <p id="resultMessage"></p>
+
+          <button id="nextLevelButton" class="next-button">
+            NEXT LEVEL →
+          </button>
+
+        </div>
+
+      </section>
+    </section>
+  </main>
+
+  <!-- LEVEL INTRO -->
+  <div id="levelIntro" class="overlay" style="display:none;">
+
+    <div class="overlay-card intro-card">
+
+      <div id="introWorldSymbol" class="intro-world-symbol">
+        🌿
+      </div>
+
+      <img
+        id="introImage"
+        src=""
+        alt="Level introduction"
+      >
+
+      <h2 id="introTitle">Welcome!</h2>
+
+      <p id="introDescription"></p>
+
+    </div>
+  </div>
+
+  <!-- LEVEL COMPLETE -->
+  <div id="levelCompleteScreen" class="overlay" style="display:none;">
+
+    <div id="celebrationParticles"></div>
+
+    <div class="overlay-card completion-card">
+
+      <div class="completion-light"></div>
+
+      <div class="completion-label">
+        ✨ INCREDIBLE ADVENTURE ✨
+      </div>
+
+      <img
+        id="completionImage"
+        src=""
+        alt="Level completed"
+      >
+
+      <h1 id="completionTitle">
+        LEVEL COMPLETED!
+      </h1>
+
+      <p id="completionScore"></p>
+
+      <div id="diamondReward" class="diamond-reward">
+        💎 +10 DIAMONDS
+      </div>
+
+      <div class="completion-stars">
+        ✦ ⭐ ✦ ⭐ ✦
+      </div>
+
+      <button id="continueButton" class="play-button">
+        CONTINUE →
+      </button>
+
+      <button id="completionHomeButton" class="secondary-button">
+        HOME
+      </button>
+
+    </div>
+  </div>
+
+  <!-- HOME POPUP -->
+  <div id="homePopup" class="overlay" style="display:none;">
+
+    <div class="overlay-card popup-card">
+
+      <button id="closePopup" class="close-popup">
+        ✕
+      </button>
+
+      <h2 id="popupTitle">WORDO</h2>
+
+      <p id="popupDescription"></p>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <p>WORDO © 2026 · THE WORLD OF WORDS</p>
+    <p>✨ THINK · DISCOVER · PLAY ✨</p>
+  </footer>
+
+  <script src="script.js"></script>
+
+</body>
+</html>
