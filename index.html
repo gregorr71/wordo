@@ -71,18 +71,76 @@
         </h1>
 
         <p class="hero-subtitle">
-          26 Letters. 1,100 Levels. Endless Adventures.
+          26 Letters. 20 Levels. Endless Adventures.
         </p>
 
         <p class="hero-description">
           Discover words, explore the world and collect diamonds!
         </p>
 
+        <!-- PLAY -->
         <button id="playButton" class="play-button">
           PLAY NOW <span>✦</span>
         </button>
 
+        <!-- LEVEL SELECTION -->
+        <button id="levelSelectButton" class="home-small-button">
+          🗺️ SELECT LEVEL
+        </button>
+
+        <!-- DAILY REWARD CHEST -->
+        <div class="wordo-daily-chest">
+
+          <div class="chest-decoration">
+            ✨ CLAIM YOUR DAILY REWARD ✨
+          </div>
+
+          <div class="chest-stage">
+
+            <button
+              id="dailyChestButton"
+              class="wordo-chest-button"
+              aria-label="Click to claim your daily reward"
+              type="button"
+            >
+
+              <!-- YOUR ORIGINAL PURPLE AND GOLD CHEST IMAGE -->
+              <img
+                src="wordo-purple-gold-chest.png"
+                class="chest-image"
+                alt="Magical purple and gold treasure chest"
+                draggable="false"
+                style="display:block; width:145px; height:auto; object-fit:contain; filter:drop-shadow(0 5px 5px rgba(0,0,0,.4));"
+              >
+
+              <!-- SMALL MOVING SPARKLES -->
+              <span class="chest-sparkle sparkle-a">✦</span>
+              <span class="chest-sparkle sparkle-b">✧</span>
+              <span class="chest-sparkle sparkle-c">✦</span>
+              <span class="chest-sparkle sparkle-d">✧</span>
+              <span class="chest-sparkle sparkle-e">✦</span>
+              <span class="chest-sparkle sparkle-f">✧</span>
+
+            </button>
+
+          </div>
+
+          <div class="chest-reward-label">
+            +20 💎 DIAMONDS
+          </div>
+
+          <p
+            id="dailyChestStatus"
+            class="wordo-chest-status"
+          >
+            Click the chest to claim your reward!
+          </p>
+
+        </div>
+
+        <!-- EXISTING SMALL BUTTONS -->
         <div class="home-menu-buttons">
+
           <button id="puzzlesButton" class="home-small-button">
             🌟 Puzzles
           </button>
@@ -94,6 +152,7 @@
           <button id="aboutButton" class="home-small-button">
             ✨ About
           </button>
+
         </div>
 
       </div>
@@ -102,6 +161,30 @@
     <div class="home-footer">
       MADE WITH MAGIC <span>✦</span> POWERED BY WORDO
     </div>
+  </main>
+
+  <!-- LEVEL SELECTION SCREEN -->
+  <main
+    id="levelSelectScreen"
+    class="level-select-screen"
+    style="display:none;"
+  >
+    <section class="level-select-container">
+
+      <button id="levelSelectBackButton" class="secondary-button">
+        ← HOME
+      </button>
+
+      <h1>CHOOSE YOUR ADVENTURE</h1>
+
+      <p>Complete each level to unlock the next adventure!</p>
+
+      <div
+        id="levelSelectGrid"
+        class="level-select-grid"
+      ></div>
+
+    </section>
   </main>
 
   <!-- PLAY TRANSITION -->
@@ -131,7 +214,7 @@
       <div class="game-heading">
         <div class="level-character" id="levelCharacter">🐾</div>
 
-        <h1 id="levelTitle">Level 1 - Animals</h1>
+        <h1 id="levelTitle">Level 1 - Animal Kingdom</h1>
 
         <h2 id="topicTitle">ANIMALS</h2>
 
@@ -156,14 +239,14 @@
           </div>
 
           <div class="progress-stat remaining-stat">
-            <span class="stat-number" id="remainingCount">24</span>
+            <span class="stat-number" id="remainingCount">20</span>
             <span class="stat-label">TO NEXT LEVEL</span>
           </div>
 
         </div>
 
         <div class="progress-message" id="progressText">
-          You need 24 correct answers to unlock the next level!
+          You need 20 correct answers to unlock the next level!
         </div>
 
         <div class="progress-bar">
@@ -287,6 +370,333 @@
       <p id="popupDescription"></p>
 
     </div>
+  </div>
+
+  <!-- 7-DAY LOGIN REWARDS POPUP -->
+  <div
+    id="loginRewardsOverlay"
+    class="login-rewards-overlay"
+    style="display:none;"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="loginRewardsTitle"
+    aria-hidden="true"
+  >
+
+    <section class="login-rewards-window">
+
+      <!-- DECORATIVE SPARKLES -->
+      <div class="login-rewards-sparkles" aria-hidden="true">
+        <span>✦</span>
+        <span>✧</span>
+        <span>✦</span>
+        <span>✧</span>
+        <span>✦</span>
+        <span>✧</span>
+        <span>✦</span>
+        <span>✧</span>
+      </div>
+
+      <!-- CLOSE BUTTON -->
+      <button
+        id="closeLoginRewards"
+        class="login-rewards-close"
+        type="button"
+        aria-label="Close login rewards"
+      >
+        ✕
+      </button>
+
+      <!-- REWARDS HEADER -->
+      <div class="login-rewards-header">
+
+        <div class="login-rewards-top-diamond" aria-hidden="true">
+          💎
+        </div>
+
+        <h2 id="loginRewardsTitle">
+          7-DAY LOGIN REWARDS
+        </h2>
+
+        <p class="login-rewards-subtitle">
+          Log in every day to earn more diamonds!
+        </p>
+
+      </div>
+
+      <!-- SEVEN DAILY REWARDS -->
+      <div id="loginRewardsGrid" class="login-rewards-grid">
+
+        <!-- DAY 1 -->
+        <article
+          class="login-reward-day reward-available"
+          data-day="1"
+          data-reward="10"
+        >
+
+          <h3>Day 1</h3>
+
+          <div class="login-reward-gems">
+            💎
+          </div>
+
+          <div class="login-reward-amount">
+            +10
+          </div>
+
+          <button
+            class="login-reward-claim"
+            data-day="1"
+            type="button"
+          >
+            CLAIM
+          </button>
+
+        </article>
+
+        <!-- DAY 2 -->
+        <article
+          class="login-reward-day reward-locked"
+          data-day="2"
+          data-reward="15"
+        >
+
+          <h3>Day 2</h3>
+
+          <div class="login-reward-gems">
+            💎
+          </div>
+
+          <div class="login-reward-amount">
+            +15
+          </div>
+
+          <button
+            class="login-reward-claim"
+            data-day="2"
+            type="button"
+            disabled
+          >
+            🔒
+          </button>
+
+        </article>
+
+        <!-- DAY 3 -->
+        <article
+          class="login-reward-day reward-locked"
+          data-day="3"
+          data-reward="20"
+        >
+
+          <h3>Day 3</h3>
+
+          <div class="login-reward-gems">
+            💎
+          </div>
+
+          <div class="login-reward-amount">
+            +20
+          </div>
+
+          <button
+            class="login-reward-claim"
+            data-day="3"
+            type="button"
+            disabled
+          >
+            🔒
+          </button>
+
+        </article>
+
+        <!-- DAY 4 -->
+        <article
+          class="login-reward-day reward-locked"
+          data-day="4"
+          data-reward="30"
+        >
+
+          <h3>Day 4</h3>
+
+          <div class="login-reward-gems">
+            💎
+          </div>
+
+          <div class="login-reward-amount">
+            +30
+          </div>
+
+          <button
+            class="login-reward-claim"
+            data-day="4"
+            type="button"
+            disabled
+          >
+            🔒
+          </button>
+
+        </article>
+
+        <!-- DAY 5 -->
+        <article
+          class="login-reward-day reward-locked"
+          data-day="5"
+          data-reward="50"
+        >
+
+          <h3>Day 5</h3>
+
+          <div class="login-reward-gems">
+            💎
+          </div>
+
+          <div class="login-reward-amount">
+            +50
+          </div>
+
+          <button
+            class="login-reward-claim"
+            data-day="5"
+            type="button"
+            disabled
+          >
+            🔒
+          </button>
+
+        </article>
+
+        <!-- DAY 6 -->
+        <article
+          class="login-reward-day reward-locked"
+          data-day="6"
+          data-reward="60"
+        >
+
+          <h3>Day 6</h3>
+
+          <div class="login-reward-gems">
+            💎
+          </div>
+
+          <div class="login-reward-amount">
+            +60
+          </div>
+
+          <button
+            class="login-reward-claim"
+            data-day="6"
+            type="button"
+            disabled
+          >
+            🔒
+          </button>
+
+        </article>
+
+        <!-- DAY 7 GRAND REWARD -->
+        <article
+          class="login-reward-day login-reward-grand reward-locked"
+          data-day="7"
+          data-reward="90"
+        >
+
+          <div class="login-reward-crown">
+            👑
+          </div>
+
+          <h3>Day 7</h3>
+
+          <div class="login-reward-grand-chest">
+
+            <img
+              src="wordo-purple-gold-chest.png"
+              alt="Grand reward treasure chest"
+              draggable="false"
+            >
+
+          </div>
+
+          <div class="login-reward-amount">
+            +90
+          </div>
+
+          <button
+            class="login-reward-claim"
+            data-day="7"
+            type="button"
+            disabled
+          >
+            🔒
+          </button>
+
+        </article>
+
+      </div>
+
+      <!-- TOTAL WEEKLY REWARDS -->
+      <div class="login-rewards-total">
+
+        <span>💎</span>
+
+        Total Weekly Rewards:
+        <strong>275 Diamonds</strong>
+
+        <span>💎</span>
+
+      </div>
+
+      <!-- LOGIN REWARD PROGRESS -->
+      <div class="login-rewards-progress">
+
+        <div class="login-rewards-progress-info">
+
+          <span id="loginRewardsCollected">
+            Collected: 0 / 275 Diamonds
+          </span>
+
+          <span id="loginRewardsStreak">
+            0 / 7 Days
+          </span>
+
+        </div>
+
+        <div
+          id="loginRewardsProgressBar"
+          class="login-rewards-progress-bar"
+          role="progressbar"
+          aria-label="Weekly login reward progress"
+          aria-valuemin="0"
+          aria-valuemax="7"
+          aria-valuenow="0"
+        >
+
+          <div
+            id="loginRewardsProgressFill"
+            class="login-rewards-progress-fill"
+            style="width:0%;"
+          ></div>
+
+        </div>
+
+      </div>
+
+      <!-- REWARD STATUS AND COUNTDOWN -->
+      <p
+        id="loginRewardsStatus"
+        class="login-rewards-status"
+        aria-live="polite"
+      >
+        Claim your daily login reward!
+      </p>
+
+      <div
+        id="loginRewardsCountdown"
+        class="login-rewards-countdown"
+      ></div>
+
+    </section>
+
   </div>
 
   <!-- FOOTER -->
