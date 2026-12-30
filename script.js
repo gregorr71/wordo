@@ -565,6 +565,7 @@ const wordoPhoneMedium = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navig
 if(wordoPhoneMedium) document.body.classList.add("wordo-phone-medium");
 function wordoPhoneBackgroundCovered(){
     return wordoPhoneMedium&&(document.body.classList.contains("wordo-phone-covered")||
+        document.body.classList.contains("wordo-level-transition")||
         document.body.classList.contains("wordo-splash-active"));
 }
 
@@ -1086,6 +1087,7 @@ function displayLevel() {
                             : "Enter a history answer...";
 
         input.autocomplete = "off";
+        input.setAttribute("enterkeyhint","done");
         input.dataset.letter = letter;
 
         if (
@@ -1149,16 +1151,32 @@ let wrongCount = 0;
 
 checkAnswersButton.addEventListener("click", checkAnswers);
 
+// One delegated listener covers the dynamically rebuilt inputs in all 20 levels.
+alphabetGrid.addEventListener("keydown", function(event) {
+    if(event.key!=="Enter"||event.isComposing||event.keyCode===229)return;
+    const input=event.target;
+    if(!(input instanceof HTMLInputElement)||input.disabled||!input.dataset.letter)return;
+    event.preventDefault();
+    event.stopPropagation();
+    if(event.repeat||!input.value.trim()||document.body.classList.contains("wordo-level-transition"))return;
+    checkAnswers(input.dataset.letter);
+});
 
-function checkAnswers() {
+function checkAnswers(requestedLetter) {
 
     const level = levels[currentLevel];
+    // Button clicks pass an event, so they still check the entire grid.
+    // Enter passes a letter and checks just the input the player is editing.
+    const single=typeof requestedLetter==="string";
+    if(single&&!level.letters.includes(requestedLetter))return;
+    const alreadyCompleted=levelData.completed;
 
     let newlyCorrect = 0;
     let incorrect = 0;
 
     level.letters.forEach(letter => {
 
+        if(single&&letter!==requestedLetter)return;
         if (
             levelData.correct.includes(letter) ||
             levelData.revealed.includes(letter)
@@ -1204,8 +1222,11 @@ function checkAnswers() {
     addDiamonds(newlyCorrect);
 }
 
-    wrongCount = incorrect;
-document.getElementById("wrongCount").textContent = wrongCount;
+    wrongCount = single
+        ? [...alphabetGrid.querySelectorAll(".letter-row.incorrect input")]
+            .filter(input=>!input.disabled&&input.value.trim()).length
+        : incorrect;
+    document.getElementById("wrongCount").textContent = wrongCount;
     document.dispatchEvent(new CustomEvent("wordo-adventure-check",{detail:incorrect}));
 
     saveLevelData();
@@ -1218,7 +1239,9 @@ if (newlyCorrect > 0 && correctCount < level.threshold) {
 }
     if (correctCount >= level.threshold) {
         completeLevel();
-        return;
+        // Keep normal completion behavior, but still provide explicit
+        // single-answer feedback when revisiting an already-passed level.
+        if(!single||!alreadyCompleted)return;
     }
 
     if (newlyCorrect > 0) {
@@ -1226,7 +1249,7 @@ if (newlyCorrect > 0 && correctCount < level.threshold) {
             `Great job! +${newlyCorrect} 💎 Keep going!`
         );
     } else if (incorrect > 0) {
-        showHintMessage("Some answers are incorrect. Try again! 💪");
+        showHintMessage(single?"Not quite. Try again! 💪":"Some answers are incorrect. Try again! 💪");
     } else {
         showHintMessage("Enter some answers first! ✨");
     }
@@ -1375,31 +1398,14 @@ document.getElementById("continueButton").addEventListener(
     "click",
     function () {
 
-        levelCompleteScreen.style.display = "none";
-
         if (Boolean(levels[currentLevel + 1])) {
-
-            const nextLevel = currentLevel + 1;
-
-            if (!isLevelUnlocked(nextLevel)) {
+            const nextLevel=currentLevel+1;
+            if(!isLevelUnlocked(nextLevel)){
                 goHome();
                 return;
             }
-
-            currentLevel = nextLevel;
-
-            localStorage.setItem(
-                "wordoCurrentLevel",
-                String(currentLevel)
-            );
-
-            loadLevelData(currentLevel);
-            displayLevel();
-            showLevelIntro();
-
+            selectGameLevel(nextLevel);
         } else {
-
-
             goHome();
         }
     }
@@ -1427,8 +1433,24 @@ nextLevelButton.addEventListener("click", function () {
    14. LEVEL INTRO ANIMATION
 ========================================= */
 
+let wordoLevelIntroTimer=null;
+function wordoHasStartedJourney(){
+    try{
+        if(localStorage.getItem("wordoJourneyStartedV1")==="yes")return true;
+        if(Number(localStorage.getItem("wordoCurrentLevel"))>1)return true;
+        for(let id=1;id<=20;id++){
+            let saved;
+            try{saved=JSON.parse(localStorage.getItem("wordoLevel"+id));}catch{continue;}
+            if(saved&&(saved.completed===true||
+                (Array.isArray(saved.correct)&&saved.correct.length>0)||
+                (Array.isArray(saved.revealed)&&saved.revealed.length>0)))return true;
+        }
+    }catch{}
+    return false;
+}
 function showLevelIntro() {
-
+    try{localStorage.setItem("wordoJourneyStartedV1","yes");}catch{}
+    if(wordoLevelIntroTimer!==null)clearTimeout(wordoLevelIntroTimer);
     const level = levels[currentLevel];
 
     document.getElementById("introWorldSymbol").textContent =
@@ -1445,8 +1467,9 @@ function showLevelIntro() {
 
     levelIntro.style.display = "flex";
 
-    setTimeout(() => {
+    wordoLevelIntroTimer=setTimeout(() => {
         levelIntro.style.display = "none";
+        wordoLevelIntroTimer=null;
     }, 2500);
 }
 
@@ -2209,29 +2232,82 @@ function updateLevelSelectButtons() {
 }
 
 
+/* WORDO — shared cinematic level entry. Prepare the real level under
+   an opaque curtain, then reveal its existing introduction. */
+let wordoLevelTransitionBusy=false;
 function selectGameLevel(level) {
-
-    if (!levels[level] || !isLevelUnlocked(level)) {
-        return;
+    if(wordoLevelTransitionBusy||!levels[level]||!isLevelUnlocked(level))return;
+    wordoLevelTransitionBusy=true;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fadeOut=reduced?0:1500,hold=1000,fadeIn=reduced?0:1500;
+    const curtain=document.createElement("div");
+    curtain.id="wordoLevelEntryCurtain";
+    curtain.setAttribute("aria-hidden","true");
+    Object.assign(curtain.style,{
+        position:"fixed",inset:"0",background:"#000",zIndex:"2147483647",
+        opacity:"0",pointerEvents:"auto",transition:"none",touchAction:"none"
+    });
+    const body=document.body;
+    function blockInput(event){
+        if(!wordoLevelTransitionBusy)return;
+        // Don't interfere with browser shortcuts, only input into the game.
+        if(event.type==="keydown"&&(event.ctrlKey||event.metaKey||event.altKey))return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
     }
-
-    hideFloatingRewardBubble();
-    currentLevel = level;
-
-    localStorage.setItem(
-        "wordoCurrentLevel",
-        String(level)
-    );
-
-    levelSelectScreen.style.display = "none";
-
-    loadLevelData(currentLevel);
-
-    homeScreen.style.display = "none";
-    gameScreen.style.display = "block";
-
-    displayLevel();
-    showLevelIntro();
+    function cleanup(){
+        curtain.remove();
+        body.classList.remove("wordo-level-transition");
+        document.removeEventListener("keydown",blockInput,true);
+        document.removeEventListener("click",blockInput,true);
+        wordoLevelTransitionBusy=false;
+    }
+    function reveal(){
+        try{
+            showLevelIntro();
+            curtain.style.transition=fadeIn?"opacity "+fadeIn+"ms ease-out":"none";
+            curtain.style.opacity="0";
+            setTimeout(cleanup,fadeIn);
+        }catch(error){cleanup();console.error("WORDO level reveal:",error);}
+    }
+    function enterUnderBlack(){
+        try{
+            // The currently selected level is checked again after the fade.
+            if(!levels[level]||!isLevelUnlocked(level)){
+                curtain.style.transition=fadeIn?"opacity "+fadeIn+"ms ease-out":"none";
+                curtain.style.opacity="0";
+                setTimeout(cleanup,fadeIn);
+                return;
+            }
+            hideFloatingRewardBubble();
+            if(wordoLevelIntroTimer!==null){
+                clearTimeout(wordoLevelIntroTimer);wordoLevelIntroTimer=null;
+            }
+            levelIntro.style.display="none";
+            levelCompleteScreen.style.display="none";
+            currentLevel=level;
+            localStorage.setItem("wordoCurrentLevel",String(currentLevel));
+            levelSelectScreen.style.display="none";
+            loadLevelData(currentLevel);
+            homeScreen.style.display="none";
+            gameScreen.style.display="block";
+            displayLevel();
+            // One fresh soundtrack for every real Adventure level entry,
+            // including replayed levels and the Next Level button.
+            document.dispatchEvent(new Event("wordo-adventure-level-entered"));
+            // Count the full black hold only once the real level is prepared.
+            setTimeout(reveal,hold);
+        }catch(error){cleanup();console.error("WORDO level entry:",error);}
+    }
+    body.classList.add("wordo-level-transition");
+    body.appendChild(curtain);
+    document.addEventListener("keydown",blockInput,true);
+    document.addEventListener("click",blockInput,true);
+    // Flush the initial transparent state once so the fade has no flash.
+    curtain.getBoundingClientRect();
+    curtain.style.transition=fadeOut?"opacity "+fadeOut+"ms ease-in":"none";
+    curtain.style.opacity="1";
+    setTimeout(enterUnderBlack,fadeOut);
 }
 
 
@@ -2796,6 +2872,7 @@ initializeLoginRewards();
 
         [
             "wordoCurrentLevel",
+            "wordoJourneyStartedV1",
             "wordoDailyChestClaimTimestamp",
             "wordoLoginRewardsV1",
             playtimeKey
@@ -3962,12 +4039,12 @@ function makePlanetRenderer(canvas, texture, options) {
         "click", originalCheckAnswers
     );
 
-    checkAnswers = function () {
+    checkAnswers = function (requestedLetter) {
 
         const wasCompleted = levelData.completed;
         const previousCorrect = levelData.correct.length;
 
-        originalCheckAnswers();
+        originalCheckAnswers(requestedLetter);
 
         if (
             wasCompleted &&
@@ -5098,9 +5175,9 @@ function makePlanetRenderer(canvas, texture, options) {
             </span>
             <span class="ls-mode-name">WORDO ADVENTURE</span>
             <span class="ls-mode-desc">Explore worlds. Complete levels. Play at your own pace.</span>
-            <span class="ls-mode-action">CONTINUE JOURNEY</span>
+            <span class="ls-mode-action">START JOURNEY</span>
           </button>
-          <button id="wordoStormMode" class="ls-mode ls-mode-storm" type="button">
+          <button id="wordoStormMode" class="ls-mode ls-mode-storm" type="button" data-no-click-sound="true">
             <span class="ls-art ls-storm-art">
               <img id="wordoStormFrame" class="ls-art-base" alt="" draggable="false">
               <canvas id="wordoStormCyclone" class="ls-tornado-canvas" width="320" height="320" aria-hidden="true"></canvas>
@@ -5625,6 +5702,10 @@ function makePlanetRenderer(canvas, texture, options) {
     }
     function showView(name){
         view=name;
+        if(name==="modes"){
+            const action=el("wordoAdventureMode").querySelector(".ls-mode-action");
+            if(action)action.textContent=wordoHasStartedJourney()?"CONTINUE JOURNEY":"START JOURNEY";
+        }
         for(const [key,panel] of Object.entries(views))panel.hidden=key!==name;
         dialog.setAttribute("aria-label",name==="modes"?"Choose your WORDO game mode":"Letter Storm");
         el("wordoStormConfirmExit").hidden=true;
@@ -16467,16 +16548,20 @@ const wordoCinemaOpen = (() => {
     let loadedPlaylist = "";
     let lastScreen = musicScreen();
 
-    playRandomMusic = function () {
+    playRandomMusic = function (forceNewGameTrack = false) {
         const screen = musicScreen();
         lastScreen = screen;
+        const freshGame = forceNewGameTrack === true && screen === "game";
 
         if (!musicEnabled || screen === "silent") {
+            // Remember that the new level needs a fresh track even if the
+            // player has music disabled. Don't play anything until enabled.
+            if (freshGame) loadedPlaylist = "";
             currentMusic.pause();
             return;
         }
 
-        if (loadedPlaylist !== screen || currentMusic.ended ||
+        if (freshGame || loadedPlaylist !== screen || currentMusic.ended ||
             !currentMusic.src) {
             currentMusic.pause();
 
@@ -16484,10 +16569,11 @@ const wordoCinemaOpen = (() => {
                 currentMusic.src = "music8.mp3";
                 currentMusic.loop = true;
             } else {
-                let index;
-                do {
-                    index = Math.floor(Math.random() * musicTracks.length);
-                } while (musicTracks.length > 1 && index === previousTrack);
+                // Exclude the last gameplay track so adjacent level entries
+                // never select it twice. The home track remains music8.
+                const candidates = musicTracks.map((_, index) => index)
+                    .filter(index => musicTracks.length === 1 || index !== previousTrack);
+                const index = candidates[Math.floor(Math.random() * candidates.length)];
 
                 previousTrack = index;
                 currentMusic.src = musicTracks[index];
@@ -16506,6 +16592,10 @@ const wordoCinemaOpen = (() => {
     function syncMusic() {
         if (musicScreen() !== lastScreen) playRandomMusic();
     }
+
+    document.addEventListener("wordo-adventure-level-entered", () => {
+        playRandomMusic(true);
+    });
 
     const observer = new MutationObserver(syncMusic);
     [homeScreen, gameScreen, playTransition, levelSelectScreen,
@@ -16661,6 +16751,11 @@ const wordoCinemaOpen = (() => {
         event.stopImmediatePropagation();
         busy = true;
 
+        // Play on the actual user gesture (never the delayed synthetic click).
+        // The existing sound-effects volume and enabled setting still apply.
+        try { playSound(buttonClickSound); } catch(error) {
+            console.warn("WORDO: mode click audio unavailable.",error);
+        }
         curtain = document.createElement("div");
         curtain.id = "wordoModeExitCurtain";
         curtain.setAttribute("aria-hidden", "true");
@@ -17226,10 +17321,10 @@ body.wordo-phone-medium :is(#wordoAchievementsRarityDialog,#wordoModeDialog,#wor
     backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 /* Do not keep painting the covered background underneath a visible dialog. */
-body.wordo-phone-medium.wordo-phone-covered :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld),
-body.wordo-phone-medium.wordo-phone-covered :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *,
-body.wordo-phone-medium.wordo-phone-covered :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *::before,
-body.wordo-phone-medium.wordo-phone-covered :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *::after{
+body.wordo-phone-medium:is(.wordo-phone-covered,.wordo-level-transition) :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld),
+body.wordo-phone-medium:is(.wordo-phone-covered,.wordo-level-transition) :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *,
+body.wordo-phone-medium:is(.wordo-phone-covered,.wordo-level-transition) :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *::before,
+body.wordo-phone-medium:is(.wordo-phone-covered,.wordo-level-transition) :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *::after{
     animation-play-state:paused!important;
 }
 body.wordo-phone-medium #wordoLuckyWheelLauncher::before,
