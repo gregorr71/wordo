@@ -559,6 +559,15 @@
     }));
 })();
 
+/* WORDO: phone-only Medium graphics. The introduction above is unchanged. */
+const wordoPhoneMedium = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent||"") ||
+    window.matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px) and (orientation: landscape)").matches;
+if(wordoPhoneMedium) document.body.classList.add("wordo-phone-medium");
+function wordoPhoneBackgroundCovered(){
+    return wordoPhoneMedium&&(document.body.classList.contains("wordo-phone-covered")||
+        document.body.classList.contains("wordo-splash-active"));
+}
+
 /* =========================================
    WORDO - COMPLETE GAME SYSTEM
    LEVEL 1: ANIMAL KINGDOM
@@ -1519,7 +1528,7 @@ function createCelebration() {
 
     container.innerHTML = "";
 
-    for (let i = 0; i < 75; i++) {
+    for (let i = 0; i < (wordoPhoneMedium?18:75); i++) {
 
         const particle = document.createElement("div");
 
@@ -1718,7 +1727,7 @@ function createFloatingLetters() {
 
     const letters = "WORDOABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < (wordoPhoneMedium?6:20); i++) {
 
         const span = document.createElement("span");
 
@@ -2455,7 +2464,7 @@ initializeLoginRewards();
             <section class="wordo-settings-panel">
                 <h3>✨ GRAPHICS</h3>
                 <label class="wordo-settings-row">
-                    <span>Background animations</span>
+                    <span id="wordoGraphicsLabel">Background animations</span>
                     <input id="wordoSettingAnimations" type="checkbox" class="wordo-settings-switch">
                 </label>
             </section>
@@ -2562,6 +2571,8 @@ initializeLoginRewards();
         effectsSlider.value = settings.effectsVolume;
         effectsSlider.disabled = !settings.effects;
         animationControl.checked = settings.animations;
+        if(wordoPhoneMedium)find("wordoGraphicsLabel").textContent=
+            "Background animations · "+(settings.animations?"Medium":"Low");
 
         find("wordoSettingMusicValue").textContent =
             Math.round(settings.musicVolume * 100) + "%";
@@ -3683,7 +3694,7 @@ levels[2].answers.T.push("taiwan");
 
     // Independent travelling stars; sizes and animation speeds vary to create depth.
     const colors = ["#ffffff", "#b3d4ff", "#e3ceff", "#fff0b8", "#87ddff"];
-    for (let i = 0; i < 76; i++) {
+    for (let i = 0; i < (wordoPhoneMedium?19:76); i++) {
         const star = document.createElement("i");
         star.className = "ws-star";
         const duration = 7 + Math.random() * 18;
@@ -3699,7 +3710,7 @@ levels[2].answers.T.push("taiwan");
     }
 
     // Shooting stars cross the sky at different times and locations.
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < (wordoPhoneMedium?2:9); i++) {
         const meteor = document.createElement("i");
         meteor.className = "ws-meteor";
         const duration = 7 + i * .8;
@@ -3859,7 +3870,7 @@ function makePlanetRenderer(canvas, texture, options) {
                 canvas.setAttribute("aria-hidden", "true");
                 canvas.className = "ws-rendered-globe";
                 const paint = makePlanetRenderer(canvas, texture, {
-                    size: i === 0 ? (narrowScreen ? 224 : 320) : (narrowScreen ? 160 : 224),
+                    size: wordoPhoneMedium?(i===0?144:96):(i === 0 ? (narrowScreen ? 224 : 320) : (narrowScreen ? 160 : 224)),
                     tilt: i === 0 ? -19 : 23,
                     pitch: i === 0 ? 10 : -12,
                     warm: i > 0
@@ -3901,7 +3912,7 @@ function makePlanetRenderer(canvas, texture, options) {
             const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
             let animationId = 0;
             let previousTime = null;
-            const isPlaying = () => !world.hidden && !document.hidden && document.body.classList.contains("level-six") &&
+            const isPlaying = () => !wordoPhoneBackgroundCovered() && !world.hidden && !document.hidden && document.body.classList.contains("level-six") &&
                 !document.body.classList.contains("wordo-background-animations-off") && !motion.matches;
 
             function animate(now) {
@@ -3910,7 +3921,7 @@ function makePlanetRenderer(canvas, texture, options) {
                 if (previousTime === null) previousTime = now;
                 const elapsed = now - previousTime;
                 // Cap at approximately 25 FPS for smooth motion without burdening the game.
-                if (elapsed >= (narrowScreen ? 50 : 40)) {
+                if (elapsed >= (wordoPhoneMedium?100:(narrowScreen ? 50 : 40))) {
                     const seconds = Math.min(elapsed / 1000, .12);
                     previousTime = now;
                     renderers.forEach(entry => {
@@ -4258,14 +4269,14 @@ function makePlanetRenderer(canvas, texture, options) {
         if (!ctx || !baseCtx) return;
         width = Math.max(1, window.innerWidth || 1280);
         height = Math.max(1, window.innerHeight || 720);
-        dpr = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.5 : 1.7);
+        dpr = wordoPhoneMedium?Math.min(1,window.devicePixelRatio||1):Math.min(window.devicePixelRatio || 1, width < 700 ? 1.5 : 1.7);
         canvas.width = baseCanvas.width = Math.round(width*dpr);
         canvas.height = baseCanvas.height = Math.round(height*dpr);
         ctx.setTransform(dpr,0,0,dpr,0,0);
         baseCtx.setTransform(dpr,0,0,dpr,0,0);
         nodes = hubs.map(([x,y])=>makeNode(width*x,height*y,true));
         edges = [];
-        const perHub = width < 700 ? 3 : 5;
+        const perHub = wordoPhoneMedium?1:(width < 700 ? 3 : 5);
         const spreadX = Math.min(width*.12, 118);
         const spreadY = Math.min(height*.14, 108);
         hubs.forEach(([x,y],i)=>{
@@ -4304,7 +4315,7 @@ function makePlanetRenderer(canvas, texture, options) {
             baseCtx.stroke();
         }
         baseCtx.globalAlpha = 1;
-        pulses = Array.from({length:width<700?34:60},(_,i)=>({
+        pulses = Array.from({length:wordoPhoneMedium?10:(width<700?34:60)},(_,i)=>({
             edge:edges[i%edges.length],
             phase:Math.random(),
             speed:randomBetween(.11,.35),
@@ -4312,7 +4323,7 @@ function makePlanetRenderer(canvas, texture, options) {
             color:colors[i%colors.length],
             radius:randomBetween(1.7,3.8)
         }));
-        dust = Array.from({length:width<700?32:68},(_,i)=>{
+        dust = Array.from({length:wordoPhoneMedium?8:(width<700?32:68)},(_,i)=>{
             const hub=hubs[i%hubs.length];
             return {
                 x:hub[0]*width+randomBetween(-spreadX,spreadX),
@@ -4331,7 +4342,7 @@ function makePlanetRenderer(canvas, texture, options) {
         ctx.globalAlpha=alpha;
         ctx.fillStyle=color;
         ctx.shadowColor=color;
-        ctx.shadowBlur=glow;
+        ctx.shadowBlur=wordoPhoneMedium?Math.min(glow,3):glow;
         ctx.beginPath();
         ctx.arc(x,y,r,0,TAU);
         ctx.fill();
@@ -4355,7 +4366,7 @@ function makePlanetRenderer(canvas, texture, options) {
             g.addColorStop(0,"#00000000");
             g.addColorStop(1,p.color);
             ctx.globalAlpha=.72;
-            ctx.shadowBlur=8;
+            ctx.shadowBlur=wordoPhoneMedium?2:8;
             ctx.shadowColor=p.color;
             ctx.strokeStyle=g;
             ctx.lineWidth=p.radius*1.05;
@@ -4385,7 +4396,7 @@ function makePlanetRenderer(canvas, texture, options) {
     }
 
     function motionAllowed() {
-        return !world.hidden && !document.hidden &&
+        return !wordoPhoneBackgroundCovered() && !world.hidden && !document.hidden &&
             !document.body.classList.contains("wordo-background-animations-off") &&
             !(motionQuery && motionQuery.matches);
     }
@@ -4400,7 +4411,7 @@ function makePlanetRenderer(canvas, texture, options) {
         frameId=null;
         if(!motionAllowed()) { lastFrame=0; return; }
         // Cap to 30 FPS (24 FPS mobile) rather than drawing at every high-Hz frame.
-        const interval=1000/(width<700?24:30);
+        const interval=1000/(wordoPhoneMedium?12:(width<700?24:30));
         if(!lastFrame || timestamp-lastFrame>=interval-1){
             if(lastFrame) elapsed+=Math.min(.12,(timestamp-lastFrame)/1000);
             lastFrame=timestamp;
@@ -4903,7 +4914,7 @@ function makePlanetRenderer(canvas, texture, options) {
     ];
     let fishNumber = 0;
     groups.forEach((g, groupIndex) => {
-        for(let i=0;i<g.n;i++){
+        for(let i=0;i<(wordoPhoneMedium?Math.min(2,g.n):g.n);i++){
             const size = g.w + randomBetween(-.7,.7);
             addSwimmer("wordoOceanFish"+(++fishNumber), fishImage, "clamp(35px,"+size+"vw,140px)",
                 g.t + (i%2)*4 + randomBetween(-1.5,1.5),
@@ -4912,7 +4923,7 @@ function makePlanetRenderer(canvas, texture, options) {
         }
     });
     addSwimmer("wordoOceanTurtle", turtleImage, "clamp(175px,25vw,420px)", 22, 53, -18, false, .91, .87, false, true);
-    addSwimmer("wordoOceanFarTurtle", turtleImage, "clamp(86px,11vw,190px)", 53, 69, -40, true, .40, .65, true, true);
+    if(!wordoPhoneMedium)addSwimmer("wordoOceanFarTurtle", turtleImage, "clamp(86px,11vw,190px)", 53, 69, -40, true, .40, .65, true, true);
     ["left","right"].forEach(side => {
         const img=document.createElement("img");
         img.className="wo-kelp wo-kelp-"+side;
@@ -4934,15 +4945,15 @@ function makePlanetRenderer(canvas, texture, options) {
         if(!ctx)return;
         width=Math.max(1,window.innerWidth||1280);
         height=Math.max(1,window.innerHeight||720);
-        const ratio=Math.min(window.devicePixelRatio||1,width<700?1.4:1.75);
+        const ratio=wordoPhoneMedium?.85:Math.min(window.devicePixelRatio||1,width<700?1.4:1.75);
         canvas.width=Math.round(width*ratio);
         canvas.height=Math.round(height*ratio);
         ctx.setTransform(ratio,0,0,ratio,0,0);
-        particles=Array.from({length:width<700?48:118},()=>({
+        particles=Array.from({length:wordoPhoneMedium?12:(width<700?48:118)},()=>({
             x:Math.random()*width,y:Math.random()*height,r:randomBetween(.45,1.8),
             speed:randomBetween(2,13),phase:Math.random()*TAU,alpha:randomBetween(.12,.48),drift:randomBetween(3,18)
         }));
-        bubbles=Array.from({length:width<700?16:37},(_,i)=>({
+        bubbles=Array.from({length:wordoPhoneMedium?5:(width<700?16:37)},(_,i)=>({
             x:width*(i%2?randomBetween(.02,.23):randomBetween(.77,.98)),
             y:Math.random()*(height+60),r:randomBetween(1.7,width<700?5:9),
             speed:randomBetween(22,65),phase:Math.random()*TAU,drift:randomBetween(7,25),alpha:randomBetween(.26,.65)
@@ -4976,7 +4987,7 @@ function makePlanetRenderer(canvas, texture, options) {
         ctx.globalAlpha=1;
     }
     function motionAllowed(){
-        return !world.hidden&&!document.hidden&&
+        return !wordoPhoneBackgroundCovered()&&!world.hidden&&!document.hidden&&
           !document.body.classList.contains("wordo-background-animations-off")&&
           !(motionQuery&&motionQuery.matches);
     }
@@ -4987,7 +4998,7 @@ function makePlanetRenderer(canvas, texture, options) {
     function tick(timestamp){
         frameId=null;
         if(!motionAllowed()){lastFrame=0;return;}
-        if(!lastFrame||timestamp-lastFrame>=1000/(width<700?24:30)-1){
+        if(!lastFrame||timestamp-lastFrame>=1000/(wordoPhoneMedium?12:(width<700?24:30))-1){
             if(lastFrame)elapsed+=Math.min(.12,(timestamp-lastFrame)/1000);
             lastFrame=timestamp;
             render(elapsed);
@@ -5186,7 +5197,7 @@ function makePlanetRenderer(canvas, texture, options) {
     let animationFrame=null, previousFrame=0, motionTime=0, adventureTime=0;
     let stormHover=false,adventureHover=false,stormSpeed=1,adventureSpeed=1;
     const motionQuery=typeof window.matchMedia==="function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-    const sparkSeeds=Array.from({length:48},(_,i)=>({phase:i*2.399963, up:(i*.6180339887)%1, speed:.07+(i%6)*.012, color:i%5===0?"#ffe396":i%3===0?"#b6adff":"#b9faff",size:.6+i%3*.38}));
+    const sparkSeeds=Array.from({length:wordoPhoneMedium?15:48},(_,i)=>({phase:i*2.399963, up:(i*.6180339887)%1, speed:.07+(i%6)*.012, color:i%5===0?"#ffe396":i%3===0?"#b6adff":"#b9faff",size:.6+i%3*.38}));
     const strands=[
       {offset:0,color:"#1a72ff",core:"#6edfff",width:2.7,speed:2.8,radius:1,turns:1.55},
       {offset:1.5,color:"#008dff",core:"#55d7ff",width:2.4,speed:3.3,radius:.9,turns:1.78},
@@ -5397,6 +5408,7 @@ function makePlanetRenderer(canvas, texture, options) {
     }
     function warpRegion(c,rect,t,phase,amplitude,tilt,rows=3,cols=3){
         if(!textureReady)return;
+        if(wordoPhoneMedium){rows=Math.min(2,rows);cols=Math.min(2,cols);}
         const [x,y,w,h]=rect, midX=x+w/2,midY=y+h/2;
         const nodes=[];
         const driftX=Math.sin(t*1.35+phase)*amplitude*.42;
@@ -5420,7 +5432,7 @@ function makePlanetRenderer(canvas, texture, options) {
         }
         c.restore();
     }
-    const adventureSparks=Array.from({length:31},(_,i)=>({
+    const adventureSparks=Array.from({length:wordoPhoneMedium?9:31},(_,i)=>({
         phase:(i*.6180339887)%1,side:i%2?1:-1,offset:i*2.399963,
         color:i%4===0?"#ffe6a3":i%3===0?"#cfa9ff":"#8debff",
         size:.55+(i%4)*.36,speed:.065+(i%6)*.012
@@ -5583,7 +5595,7 @@ function makePlanetRenderer(canvas, texture, options) {
         if(!animationAllowed()){previousFrame=0;return;}
         // The extra speed is a true change to each motion clock, not a CSS
         // illusion. Acceleration and deceleration are gradual.
-        if(!previousFrame || timestamp-previousFrame >= 1000/(window.matchMedia("(max-width: 767px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) and (orientation: landscape)").matches ? 16 : 32)-1){
+        if(!previousFrame || timestamp-previousFrame >= 1000/(wordoPhoneMedium?12:(window.matchMedia("(max-width: 767px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) and (orientation: landscape)").matches ? 16 : 32))-1){
             if(previousFrame){
                 const dt=Math.min(.10,(timestamp-previousFrame)/1000);
                 const ease=1-Math.exp(-dt*5.5);
@@ -5795,6 +5807,7 @@ function makePlanetRenderer(canvas, texture, options) {
         const oldBest=readBest();
         const newBest=score>oldBest;
         if(newBest)localStorage.setItem(BEST_KEY,String(score));
+        document.dispatchEvent(new Event("wordo-storm-round-finished"));
         // Guard above ensures a round is rewarded exactly once.
         if(earned>0)addDiamonds(earned);
         el("wordoStormResultTitle").textContent=newBest?"NEW PERSONAL BEST!":allSolved?"EVERY CHALLENGE SOLVED!":"STORM COMPLETE!";
@@ -7733,7 +7746,7 @@ function makeExpansionRenderer(canvas, art) {
 }
 
     let renderer=null;
-    try{renderer=makeExpansionRenderer(canvas,art);}
+    try{if(!wordoPhoneMedium)renderer=makeExpansionRenderer(canvas,art);}
     catch(error){console.warn("WORDO: static artwork fallback is available.",error);}
 
     // Load just the selected scene, draw only while that gameplay screen
@@ -7881,6 +7894,7 @@ function makeExpansionRenderer(canvas, art) {
 =========================================================== */
 (function initializeWordoTasteRefinement(){
     "use strict";
+    if(wordoPhoneMedium)return; // The identical source art is animated by the lightweight mobile layer.
     const original=document.getElementById("wordoExpansionWorld");
     const game=document.getElementById("gameScreen");
     if(!original||!game||typeof levels==="undefined"||!levels[9]||typeof displayLevel!=="function")return;
@@ -8315,6 +8329,7 @@ function makeTasteRenderer(art, plate, canvas) {
 =========================================================== */
 (function initializeWordoDetailedWorlds(){
     "use strict";
+    if(wordoPhoneMedium)return; // The identical source art is animated by the lightweight mobile layer.
     const original=document.getElementById("wordoExpansionWorld");
     const taste=document.getElementById("wordoTasteWorld");
     const game=document.getElementById("gameScreen");
@@ -9406,6 +9421,7 @@ function makeDetailedWorld(art,display,id){
 =========================================================== */
 (function initializeWordoPolishedWorlds(){
     "use strict";
+    if(wordoPhoneMedium)return; // The identical source art is animated by the lightweight mobile layer.
     const original=document.getElementById("wordoExpansionWorld");
     const taste=document.getElementById("wordoTasteWorld");
     const detail=document.getElementById("wordoDetailedWorld");
@@ -10481,6 +10497,7 @@ function makePolishedWorld(art,display,id){
 ============================================================ */
 (function initializeWordoNaturalWorlds(){
     "use strict";
+    if(wordoPhoneMedium)return; // The identical source art is animated by the lightweight mobile layer.
     const original=document.getElementById("wordoExpansionWorld");
     const taste=document.getElementById("wordoTasteWorld");
     const detail=document.getElementById("wordoDetailedWorld");
@@ -11019,16 +11036,16 @@ function makeNaturalWorld(art,display){
         const w=Math.min(px,(m.actualBoundingBoxLeft+m.actualBoundingBoxRight)||px*.85);
         const h=Math.min(px,(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)||px*.85);
         cv.style.width=w+"px";cv.style.height=h+"px";
-        const detail=Math.max(3,Math.min(5,(window.devicePixelRatio||1)*2));
+        const detail=wordoPhoneMedium?2:Math.max(3,Math.min(5,(window.devicePixelRatio||1)*2));
         cv.width=Math.max(32,Math.round(w*detail));cv.height=Math.max(32,Math.round(h*detail));
         draw(elapsed);
     }
-    function enabled(){return !document.body.classList.contains("wordo-splash-active")&&!document.hidden&&!reduced.matches&&!document.body.classList.contains("wordo-background-animations-off");}
+    function enabled(){return !wordoPhoneBackgroundCovered()&&!document.body.classList.contains("wordo-splash-active")&&!document.hidden&&!reduced.matches&&!document.body.classList.contains("wordo-background-animations-off");}
     function tick(now){
         frame=null;
         if(!enabled()){last=null;return;}
         if(last===null)last=now;
-        if(now-last>=30){elapsed+=Math.min(now-last,100)/1000;last=now;draw(elapsed);}
+        if(now-last>=(wordoPhoneMedium?100:30)){elapsed+=Math.min(now-last,wordoPhoneMedium?110:100)/1000;last=now;draw(elapsed);}
         frame=requestAnimationFrame(tick);
     }
     function sync(){
@@ -11361,7 +11378,7 @@ function makePrismArt(values){
     const style=document.createElement("style");style.id="wordoPrismWheelStyles";style.textContent="/* Scope every visual rule to the existing Lucky Wheel. */\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel {\n    width:min(558px,100%); padding:22px 24px 18px; border-radius:27px;\n    border:2px solid #d5a0ff;\n    background:\n       radial-gradient(ellipse at 50% 35%,#702ac68a 0%,transparent 53%),\n       radial-gradient(ellipse at 15% 2%,#6925bc62 0%,transparent 36%),\n       radial-gradient(ellipse at 97% 99%,#3e15866b,transparent 58%),\n       linear-gradient(155deg,#35106c,#220744 53%,#1d073c);\n    box-shadow:0 0 0 1px #8f4bd799,0 0 22px #be5dfc9c,0 0 64px #7f30bb65,\n       inset 0 0 18px #b15eeb40,inset 0 1px 5px #ebceff75,0 24px 80px #080412;\n    scrollbar-width:thin;scrollbar-color:#7940b2 #26104c;\n}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel::before{\n    background:\n      radial-gradient(1.7px 1.7px at 9% 15%,#f1deff,transparent),\n      radial-gradient(1.4px 1.4px at 92% 23%,#82eeff,transparent),\n      radial-gradient(2px 2px at 12% 64%,#e0c3ff,transparent),\n      radial-gradient(1.4px 1.4px at 93% 69%,#ffe4a0,transparent),\n      radial-gradient(1.2px 1.2px at 70% 5%,#fff,transparent),\n      radial-gradient(1px 1px at 5% 90%,#fff,transparent);\n    animation:wprAmbient 7s ease-in-out infinite alternate;\n}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-title{\n    margin:0 28px 5px;font-weight:1000;font-size:clamp(23px,5.1vw,37px);\n    line-height:1.04;letter-spacing:1px;color:#ffe7a0;\n    background:linear-gradient(180deg,#fff8c4 0%,#ffe29a 29%,#ffc755 72%,#ee9225 100%);\n    background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;\n    text-shadow:none;filter:drop-shadow(0 2px 0 #9c4a16) drop-shadow(0 0 9px #edac4c3f);\n}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-subtitle{font-size:clamp(12px,2.7vw,15px);font-weight:600;letter-spacing:.1px;margin:6px 0 4px;color:#f1ddff;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-close{top:12px;right:13px;border:1px solid #b278f1;background:#6c24b676;box-shadow:0 0 14px #b971fa48;width:34px;height:34px;border-radius:11px;font-size:24px;line-height:1;color:#f4d5ff;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-stage{\n    width:min(438px,100%,max(232px,calc(100dvh - 270px)));\n    margin:3px auto 5px;aspect-ratio:1;isolation:isolate;\n}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-stage::before,\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-stage::after{display:none!important;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-rim,\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-disc,\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-bulb,\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-hub,\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-pointer,\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-fx,\n#wordoLuckyWheelLauncher.wpr-enhanced .wl-launch-disc,\n#wordoLuckyWheelLauncher.wpr-enhanced .wl-hub,\n#wordoLuckyWheelLauncher.wpr-enhanced .wl-pointer{visibility:hidden!important;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel.wl-won .wl-stage{animation:none!important;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wpr-main-art,\n#wordoLuckyWheelLauncher.wpr-enhanced .wpr-mini-art{\n    display:block;position:absolute;inset:0;width:100%;height:100%;\n    pointer-events:none;user-select:none;z-index:5;\n}\n#wordoLuckyWheelLauncher.wpr-enhanced .wl-launch-stage::before{display:none!important}\n#wordoLuckyWheelLauncher.wpr-enhanced .wl-launch-stage{animation:none!important;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-spin{\n    width:min(82%,340px);margin:2px auto 6px;padding:13px 10px 12px;\n    border:2px solid #fff3a7;border-radius:27px;\n    font-size:clamp(17px,3.8vw,22px);font-weight:1000;letter-spacing:.8px;\n    color:#3e1156;text-shadow:0 1px #ffe796;\n    background:linear-gradient(176deg,#fff4bf 0%,#ffe685 14%,#ffbc32 43%,#e9951b 65%,#f2b537 94%,#fff1a1);\n    box-shadow:0 0 0 2px #a96321,0 4px 0 #a05318,0 0 19px #ffbd5b88,inset 0 1px 3px #fff7cf,inset 0 -3px 4px #a96a16a0;\n    overflow:hidden;transition:filter .2s,transform .15s;\n}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-spin::after{\n    content:\"\";position:absolute;pointer-events:none;inset:0;\n    background:linear-gradient(108deg,transparent 30%,#fff9cf66 45%,transparent 60%);transform:translateX(-120%);\n    animation:wprButtonGleam 7s ease-in-out infinite;\n}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-spin:disabled{\n    color:#d5c6e8;text-shadow:none;background:linear-gradient(180deg,#56387d,#32204b);border:1px solid #9a72c6;\n    box-shadow:inset 0 0 8px #ae78e333;cursor:default;font-size:15px;\n}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-spin:disabled::after{display:none;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-result{margin:8px 0 3px;min-height:20px;font-size:14px;color:#a6f5ff;text-shadow:0 0 8px #49b5e83d;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel.wl-won .wl-result{font-size:clamp(18px,4.3vw,26px);color:#ffe49e;text-shadow:0 0 12px #fbc95985;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel.wpr-rare .wl-result,\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel.wpr-rare .wa-bonus-status{color:#ffeb9c;text-shadow:0 0 14px #f8b23b;font-weight:1000;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-timer{margin:5px 0 7px;font-size:12px;font-weight:700;color:#e5d6ff;font-variant-numeric:tabular-nums;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wpr-clock{display:block;width:min(78%,330px);margin:4px auto 7px;height:5px;border-radius:6px;background:#100829;border:1px solid #8456c65c;overflow:hidden;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wpr-clock[hidden],\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel.wl-spinning .wpr-clock{display:none!important;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wpr-clock-fill{height:100%;display:block;width:var(--wpr-progress,0%);border-radius:5px;background:linear-gradient(90deg,#ad57ff,#65dcff,#f9da8f);box-shadow:0 0 7px #8cdaff;transition:width .6s linear;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-odds{margin:0 auto 2px;font-size:11px;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-odds summary{padding:4px 2px;color:#d9bdff;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wl-odds-grid span{background:#35105f;border-color:#976bcf70;}\n#wordoLuckyWheelOverlay.wpr-enhanced .wa-bonus-box{margin:7px auto 0;}\n#wordoPrismCelebration{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:12105;}\n@keyframes wprAmbient{from{opacity:.55}to{opacity:1}}\n@keyframes wprButtonGleam{0%,68%{transform:translateX(-120%)}84%,100%{transform:translateX(120%)}}\n@media(max-width:650px){\n    #wordoLuckyWheelOverlay.wpr-enhanced .wl-panel{width:min(480px,100%);padding:17px 12px 12px;border-radius:23px}\n    #wordoLuckyWheelOverlay.wpr-enhanced .wl-stage{width:min(400px,100%,max(205px,calc(100dvh - 244px)))}\n    #wordoLuckyWheelOverlay.wpr-enhanced .wl-close{right:7px;top:8px;width:29px;height:29px;font-size:21px;}\n    #wordoLuckyWheelOverlay.wpr-enhanced .wl-spin{padding:11px 8px;}\n}\nbody.wordo-background-animations-off #wordoLuckyWheelOverlay.wpr-enhanced *,\nbody.wordo-background-animations-off #wordoLuckyWheelOverlay.wpr-enhanced *::before,\nbody.wordo-background-animations-off #wordoLuckyWheelOverlay.wpr-enhanced *::after{animation:none!important;transition:none!important;}\n@media(prefers-reduced-motion:reduce){\n    #wordoLuckyWheelOverlay.wpr-enhanced *,#wordoLuckyWheelOverlay.wpr-enhanced *::before,#wordoLuckyWheelOverlay.wpr-enhanced *::after{animation:none!important;transition:none!important;}\n}\n";
     const main=document.createElement("canvas"),mini=document.createElement("canvas");
     main.className="wpr-main-art";main.id="wordoPrismWheelArt";mini.className="wpr-mini-art";mini.id="wordoPrismLauncherArt";
-    main.width=main.height=1000;mini.width=mini.height=320;
+    main.width=main.height=wordoPhoneMedium?560:1000;mini.width=mini.height=wordoPhoneMedium?160:320;
     main.setAttribute("aria-hidden","true");mini.setAttribute("aria-hidden","true");
     let art;
     try{art=makePrismArt(prizes);art.draw(main,0,0);art.draw(mini,0,0,{mini:true});}
@@ -11451,22 +11468,22 @@ function makePrismArt(values){
         const ox=rect.left+rect.width/2+Math.cos(rad)*rect.width*.273;
         const oy=rect.top+rect.height/2+Math.sin(rad)*rect.height*.273;
         const endX=dst.left+dst.width/2,endY=dst.top+dst.height/2;
-        const rare=amount>=150,max=rare?30:Math.min(17,7+Math.ceil(amount/10));
+        const rare=amount>=150,max=wordoPhoneMedium?(rare?10:6):(rare?30:Math.min(17,7+Math.ceil(amount/10)));
         const jewels=Array.from({length:max},(_,i)=>{
             const a=Math.random()*Math.PI*2,r=35+Math.random()*(rare?140:90);
             return{x:Math.cos(a)*r,y:Math.sin(a)*r,delay:i*.026,size:10+Math.random()*13,spin:(Math.random()-.5)*5};
         });
         const colors=rare?[[255,213,83],[255,238,167],[255,169,45],[93,228,255]]:[[90,221,255],[162,108,255],[246,200,255],[255,209,94]];
         const sparks=[];
-        for(let burst=0;burst<(rare?3:1);burst++){
+        for(let burst=0;burst<(wordoPhoneMedium?1:(rare?3:1));burst++){
             const cx=burst===0?ox:rect.left+rect.width*(burst===1?.12:.88),cy=burst===0?oy:rect.top+rect.height*.32;
-            for(let i=0;i<(rare?35:48);i++){
+            for(let i=0;i<(wordoPhoneMedium?12:(rare?35:48));i++){
                 const a=Math.random()*Math.PI*2,speed=50+Math.random()*(rare?235:170);
                 sparks.push({x:cx,y:cy,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:.85+Math.random()*.75,delay:burst*.17,size:.9+Math.random()*2.5,color:colors[i%colors.length]});
             }
         }
         celebrationCanvas=document.createElement("canvas");celebrationCanvas.id="wordoPrismCelebration";celebrationCanvas.setAttribute("aria-hidden","true");
-        const ratio=Math.min(2,window.devicePixelRatio||1);celebrationCanvas.width=Math.max(1,Math.round(window.innerWidth*ratio));celebrationCanvas.height=Math.max(1,Math.round(window.innerHeight*ratio));
+        const ratio=wordoPhoneMedium?1:Math.min(2,window.devicePixelRatio||1);celebrationCanvas.width=Math.max(1,Math.round(window.innerWidth*ratio));celebrationCanvas.height=Math.max(1,Math.round(window.innerHeight*ratio));
         document.body.appendChild(celebrationCanvas);
         celebration={start:now,ratio,ox,oy,endX,endY,jewels,sparks,rare};
     }
@@ -11555,12 +11572,12 @@ function makePrismArt(values){
             art.draw(mini,off?0:miniAngle,off?0:time,{mini:true,energy:launcher.dataset.ready==="true"?.15:0});
         }
     }
-    function shouldRun(){return !document.hidden&&!motionOff()&&(!overlay.hidden||!launcher.hidden);}
+    function shouldRun(){return !document.hidden&&!motionOff()&&(!overlay.hidden||(!launcher.hidden&&!wordoPhoneBackgroundCovered()));}
     function frame(now){
         rendererFrame=null;
         if(!shouldRun()){lastNow=null;return;}
         if(lastNow===null)lastNow=now;
-        if(now-lastPaint>=24){
+        if(now-lastPaint>=(wordoPhoneMedium?(overlay.hidden?125:50):24)){
             const dt=clamp((now-lastNow)/1000,0,.1);lastNow=now;time+=dt;lastPaint=now;
             try{paint(now,dt);}catch(error){disable(error);return;}
         }
@@ -11725,7 +11742,7 @@ function makePrismArt(values){
     const mod=n=>((n%TAU)+TAU)%TAU;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame=null,last=null,elapsed=0,diameter=24,size=42;
-    const enabled=()=>!document.body.classList.contains("wordo-splash-active")&&!document.hidden&&!reduced.matches&&!document.body.classList.contains("wordo-background-animations-off");
+    const enabled=()=>!wordoPhoneBackgroundCovered()&&!document.body.classList.contains("wordo-splash-active")&&!document.hidden&&!reduced.matches&&!document.body.classList.contains("wordo-background-animations-off");
 
     // Project a true inclined circular orbit. Half lies behind the
     // crystal and half in front, exactly like a ring around a planet.
@@ -11809,7 +11826,7 @@ function makePrismArt(values){
         // Leave generous room for the glow while the visible ring is only
         // slightly wider than the original crystal.
         size=diameter*1.88;
-        const px=Math.max(96,Math.round(size*Math.max(3,Math.min(5,(window.devicePixelRatio||1)*2))));
+        const px=wordoPhoneMedium?Math.max(48,Math.round(size*1.5)):Math.max(96,Math.round(size*Math.max(3,Math.min(5,(window.devicePixelRatio||1)*2))));
         for(const cv of [back,front]){
             cv.width=cv.height=px;
             cv.style.width=size+"px";cv.style.height=size+"px";
@@ -11820,8 +11837,8 @@ function makePrismArt(values){
         frame=null;
         if(!enabled()){last=null;return;}
         if(last===null)last=now;
-        if(now-last>=25){
-            elapsed+=Math.min(now-last,100)/1000;last=now;
+        if(now-last>=(wordoPhoneMedium?110:25)){
+            elapsed+=Math.min(now-last,wordoPhoneMedium?110:100)/1000;last=now;
             draw(elapsed);
         }
         frame=requestAnimationFrame(tick);
@@ -12617,7 +12634,7 @@ function makeWordoFinalRenderer(canvas, art) {
 }
 
     let renderer=null;
-    try{renderer=makeWordoFinalRenderer(canvas,art);}
+    try{if(!wordoPhoneMedium)renderer=makeWordoFinalRenderer(canvas,art);}
     catch(error){console.warn("WORDO: static artwork available for final worlds.",error);}
     const game=document.getElementById("gameScreen");
     const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -13202,6 +13219,7 @@ from the Ispell distribution they are under the Ispell copyright:
         if(!event.key||/^wordoLevel[0-9]+$/.test(event.key))renderLevelPercentages();
     });
     renderLevelPercentages();
+    if(wordoPhoneMedium)return; // Keep percentage logic; use the mobile photograph layer.
 
     /* =========================================================
        2. LEVEL 16 — photograph-accurate spherical globe.
@@ -14496,7 +14514,7 @@ refresh();
         "#f58aff"
     ];
 
-    for (let i = 0; i < 45; i++) {
+    for (let i = 0; i < (wordoPhoneMedium?10:45); i++) {
 
         const particle = document.createElement("span");
 
@@ -17051,4 +17069,214 @@ body.wordo-background-animations-off #wordoMasterBadge *,body.wordo-background-a
         const record=read(RECORD,null)||snapshot(true);
         openFinale(record,true);
     };
+})();
+
+/* WORDO — Letter Storm homepage rank (local single-round personal best). */
+(function installWordoStormHomepageRank(){
+    "use strict";
+    const host=typeof homeScreen!=="undefined"?homeScreen:document.getElementById("homeScreen");
+    if(!host||document.getElementById("wordoStormHomepageRank"))return;
+    const BEST="wordoLetterStormBestV1",RECORDS="wordoLetterStormTop10V1";
+    const tiers=[
+        {min:40,title:"BEYOND THE STORM",color:"#ff194b",symbol:"✦",glow:"#ff194b66"},
+        {min:30,title:"STORM OVERLORD",color:"#ff365b",symbol:"♛",glow:"#ff365b60"},
+        {min:25,title:"STORM BREAKER",color:"#ff626d",symbol:"ϟ",glow:"#ff626d52"},
+        {min:20,title:"STORM HUNTER",color:"#ff9b9b",symbol:"ϟ",glow:"#ff9b9b44"}
+    ];
+    const safeScore=(value)=>{
+        if(typeof value!=="number"&&typeof value!=="string")return 0;
+        const n=Number(value);
+        return Number.isFinite(n)&&n>=0?Math.floor(n):0;
+    };
+    function readBest(){
+        let score=0;
+        try{
+            score=safeScore(localStorage.getItem(BEST));
+            const records=JSON.parse(localStorage.getItem(RECORDS)||"[]");
+            if(Array.isArray(records))for(const record of records){
+                if(record&&typeof record==="object")score=Math.max(score,safeScore(record.score));
+            }
+        }catch{/* Leave the valid personal best available if the records cannot be read. */}
+        return score;
+    }
+    const style=document.createElement("style");
+    style.id="wordoStormHomepageRankStyles";
+    style.textContent=`
+#wordoStormHomepageRank[hidden]{display:none!important}
+#wordoStormHomepageRank{
+    display:flex;align-items:center;justify-content:center;align-self:center;
+    width:100%;max-width:100%;min-width:0;gap:8px;
+    margin:0 auto 13px;padding:3px 4px;box-sizing:border-box;text-align:center;
+    color:var(--wordo-storm-rank,#ff9b9b);
+    font-family:inherit;line-height:1.35;
+}
+#wordoStormHomepageRank .wstorm-rank-name{
+    color:inherit;font-size:clamp(12px,2.4vw,16px);font-weight:900;
+    letter-spacing:clamp(1.05px,.32vw,2px);overflow-wrap:anywhere;
+    text-shadow:0 1px 3px #160613,0 0 7px var(--wordo-storm-rank-glow),0 0 15px var(--wordo-storm-rank-glow);
+}
+#wordoStormHomepageRank .wstorm-rank-mark{
+    flex:none;font-size:15px;line-height:1;color:inherit;
+    text-shadow:0 0 8px var(--wordo-storm-rank-glow);
+    animation:wordoStormRankPulse 3.8s ease-in-out infinite;
+}
+@keyframes wordoStormRankPulse{0%,100%{opacity:.9}50%{opacity:.5}}
+body.wordo-background-animations-off #wordoStormHomepageRank .wstorm-rank-mark{animation:none}
+@media(prefers-reduced-motion:reduce){#wordoStormHomepageRank .wstorm-rank-mark{animation:none}}
+@media(max-width:480px){#wordoStormHomepageRank{gap:6px;margin-bottom:10px;padding:2px 3px}#wordoStormHomepageRank .wstorm-rank-mark{font-size:13px}}
+`;
+    document.head.appendChild(style);
+
+    const rank=document.createElement("div");
+    rank.id="wordoStormHomepageRank";
+    rank.hidden=true;
+    rank.setAttribute("aria-live","polite");
+    const left=document.createElement("span"),name=document.createElement("strong"),right=document.createElement("span");
+    left.className=right.className="wstorm-rank-mark";
+    left.setAttribute("aria-hidden","true");right.setAttribute("aria-hidden","true");
+    name.className="wstorm-rank-name";
+    rank.append(left,name,right);
+    // Keep the title in the top of the existing hero's document flow:
+    // no fixed overlay, no navbar overlap, no change to the homepage background.
+    const heading=host.querySelector("h1");
+    const hero=heading&&heading.parentElement?heading.parentElement:host;
+    hero.prepend(rank);
+    let shown=null;
+    function syncRank(){
+        const score=readBest();
+        const tier=tiers.find(item=>score>=item.min)||null;
+        if(tier===shown)return;
+        shown=tier;
+        rank.hidden=!tier;
+        if(!tier){name.textContent="";return;}
+        rank.style.setProperty("--wordo-storm-rank",tier.color);
+        rank.style.setProperty("--wordo-storm-rank-glow",tier.glow);
+        left.textContent=right.textContent=tier.symbol;
+        name.textContent=tier.title;
+        rank.title="Letter Storm · "+tier.min+" correct answers in one round";
+    }
+    document.addEventListener("wordo-storm-round-finished",syncRank);
+    const dialog=document.getElementById("wordoModeDialog");
+    if(dialog)dialog.addEventListener("close",syncRank);
+    const result=document.getElementById("wordoStormResults");
+    if(result)new MutationObserver(syncRank).observe(result,{attributes:true,attributeFilter:["hidden"]});
+    window.addEventListener("storage",event=>{if(!event.key||event.key===BEST||event.key===RECORDS)syncRank();});
+    window.addEventListener("pageshow",syncRank);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncRank();});
+    // The existing reset action removes both score stores and reloads the game.
+    syncRank();
+})();
+
+/* WORDO phone-only medium graphics: composited motion, fewer effects,
+   and background suspension while a popup covers the screen. */
+(function installWordoPhoneMedium(){
+    "use strict";
+    if(!wordoPhoneMedium||document.getElementById("wordoPhoneMediumStyles"))return;
+    const style=document.createElement("style");
+    style.id="wordoPhoneMediumStyles";
+    style.textContent=`
+/* Home and original five levels: retain the artwork and original palette. */
+body.wordo-phone-medium:not(.wordo-splash-active){animation:none!important}
+body.wordo-phone-medium:not(.wordo-splash-active)::before,
+body.wordo-phone-medium:not(.wordo-splash-active)::after{animation-play-state:paused!important}
+body.wordo-phone-medium .animated-background .purple-glow,
+body.wordo-phone-medium .animated-background .purple-glow::before,
+body.wordo-phone-medium .animated-background .purple-glow::after{animation:none!important}
+body.wordo-phone-medium #stars>*:nth-child(n+16),
+body.wordo-phone-medium #floatingLetters>*:nth-child(n+7){display:none!important}
+body.wordo-phone-medium .animated-background :is(#stars,#floatingLetters) > *{text-shadow:none!important;box-shadow:none!important}
+/* Keep a smaller amount of actual moving space, mind and ocean art. */
+body.wordo-phone-medium #wordoSpaceWorld .ws-nebula,
+body.wordo-phone-medium #wordoOceanWorld :is(.wo-rays,.wo-haze,.wo-kelp){animation:none!important}
+body.wordo-phone-medium #wordoMindWorld .wm-brain{filter:drop-shadow(0 0 5px #36baff65)!important}
+body.wordo-phone-medium #wordoOceanWorld .wo-swimmer img{filter:none!important}
+/* The same source photographs in worlds 9–20 use inexpensive camera motion.
+   No live per-pixel overlays or high-resolution animation canvas on phones. */
+body.wordo-phone-medium :is(#wordoExpansionCanvas,#wordoFinalCanvas,#wordoSchoolGlobeRefined,#wordoFashionFlyingRefined){display:none!important}
+body.wordo-phone-medium:not(.wordo-background-animations-off) :is(#wordoExpansionCamera,#wordoFinalCamera){
+    animation:wordoPhoneScenery 27s ease-in-out infinite alternate!important;
+    transform-origin:50% 50%!important;will-change:transform;
+}
+body.wordo-phone-medium #wordoExpansionAmbient{filter:blur(5px) brightness(.42) saturate(1.13)!important}
+body.wordo-phone-medium #wordoFinalAmbient{filter:blur(5px) brightness(.71) saturate(.98)!important}
+@keyframes wordoPhoneScenery{from{transform:scale(1)}to{transform:scale(1.035) translateY(-.35%)}}
+body.wordo-phone-medium .wordo-phone-dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+body.wordo-phone-medium .wordo-phone-dust i{
+    position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe5a0;
+    opacity:.32;animation:wordoPhoneDust var(--duration) var(--delay) ease-in-out infinite alternate;
+}
+@keyframes wordoPhoneDust{from{transform:translateY(12px);opacity:.2}to{transform:translateY(-28px);opacity:.58}}
+body.wordo-phone-medium.wordo-background-animations-off .wordo-phone-dust{display:none!important}
+body.wordo-phone-medium.wordo-background-animations-off :is(#wordoExpansionCamera,#wordoFinalCamera){animation:none!important;transform:none!important;will-change:auto}
+/* Achievements: retain the purple galaxy and artwork, remove continuous
+   gradient repaint and icon/claim glow animation while the player scrolls. */
+body.wordo-phone-medium #wordoAchievementsRarityDialog[open]{animation:wordoRarityPop .36s ease both!important;background-size:100% 100%!important}
+body.wordo-phone-medium #wordoAchievementsRarityDialog .war-emblem svg{animation:none!important;filter:drop-shadow(0 0 2px var(--war-edge))!important}
+body.wordo-phone-medium #wordoAchievementsRarityDialog .war-claim{animation:none!important}
+body.wordo-phone-medium #wordoAchievementParticles .wordo-achievement-particle{box-shadow:0 0 2px currentColor!important}
+body.wordo-phone-medium #wordoAchievementParticles .wordo-achievement-particle:nth-child(n+11){display:none!important}
+/* Avoid live backdrop blur; keep the existing purple/black overlay colors. */
+body.wordo-phone-medium :is(#wordoModeDialog,#wordoAchievementsRarityDialog,#wordoAchievementsDialog)::backdrop{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.wordo-phone-medium :is(.wordo-settings-overlay,#wordoLuckyWheelOverlay,#levelSelectScreen,#homePopup,#loginRewardsOverlay){
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.wordo-phone-medium :is(#wordoAchievementsRarityDialog,#wordoModeDialog,#wordoLuckyWheelOverlay) :is(.war-card,.ls-mode,.wl-panel){
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+/* Do not keep painting the covered background underneath a visible dialog. */
+body.wordo-phone-medium.wordo-phone-covered :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld),
+body.wordo-phone-medium.wordo-phone-covered :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *,
+body.wordo-phone-medium.wordo-phone-covered :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *::before,
+body.wordo-phone-medium.wordo-phone-covered :is(.animated-background,#wordoSpaceWorld,#wordoMindWorld,#wordoOceanWorld,#wordoExpansionWorld,#wordoFinalWorld) *::after{
+    animation-play-state:paused!important;
+}
+body.wordo-phone-medium #wordoLuckyWheelLauncher::before,
+body.wordo-phone-medium #wordoLuckyWheelLauncher::after{animation-play-state:paused!important}
+body.wordo-phone-medium.wordo-background-animations-off #wordoAchievementsRarityDialog[open]{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+    body.wordo-phone-medium :is(#wordoExpansionCamera,#wordoFinalCamera,#wordoAchievementsRarityDialog[open]){animation:none!important;transform:none!important;will-change:auto}
+    body.wordo-phone-medium .wordo-phone-dust{display:none!important}
+}
+`;
+    document.head.appendChild(style);
+    // Eight simple compositor-friendly specks per world, no canvas repaint.
+    for(const id of ["wordoExpansionWorld","wordoFinalWorld"]){
+        const world=document.getElementById(id);
+        if(!world)continue;
+        const dust=document.createElement("div");
+        dust.className="wordo-phone-dust";dust.setAttribute("aria-hidden","true");
+        for(let i=0;i<8;i++){
+            const item=document.createElement("i");
+            item.style.left=(7+(i*29)%87)+"%";
+            item.style.top=(10+(i*37)%77)+"%";
+            item.style.setProperty("--duration",(8+i%4*2)+"s");
+            item.style.setProperty("--delay",(-i*1.6)+"s");
+            dust.appendChild(item);
+        }
+        world.appendChild(dust);
+    }
+    const ids=["levelSelectScreen","levelIntro","levelCompleteScreen","playTransition","homePopup",
+        "wordoSettingsOverlay","loginRewardsOverlay","wordoLuckyWheelOverlay","wordoAchievementsRarityDialog",
+        "wordoAchievementsDialog","wordoModeDialog","wordoFinale"];
+    const overlays=[...new Set([...ids.map(id=>document.getElementById(id)).filter(Boolean),
+        ...document.querySelectorAll("dialog")])];
+    function visible(el){
+        if(el.hidden)return false;
+        if(el.tagName==="DIALOG")return !!el.open;
+        return getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility!=="hidden";
+    }
+    function syncCovered(){
+        const covered=document.hidden||overlays.some(visible);
+        const body=document.body;
+        if(body.classList.contains("wordo-phone-covered")!==covered){
+            body.classList.toggle("wordo-phone-covered",covered);
+        }
+    }
+    const observer=new MutationObserver(syncCovered);
+    for(const el of overlays)observer.observe(el,{attributes:true,attributeFilter:["hidden","style","open","class"]});
+    document.addEventListener("visibilitychange",syncCovered);
+    window.addEventListener("pageshow",syncCovered);
+    syncCovered();
 })();
