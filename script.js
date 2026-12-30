@@ -1,3 +1,564 @@
+/* WORDO — ALPHABET UNIVERSE STARTUP (no welcome popup) */
+(function initializeWordoUniverse() {
+    "use strict";
+    const body = document.body;
+    if (!body || document.getElementById("wordoUniverseSplash")) return;
+
+    const style = document.createElement("style");
+    style.id = "wordoUniverseStyles";
+    style.textContent = `
+      html.wordo-splash-active { overflow: hidden; }
+      body.wordo-splash-active .animated-background,
+      body.wordo-splash-active .animated-background *,
+      body.wordo-splash-active .navbar,
+      body.wordo-splash-active .navbar *,
+      body.wordo-splash-active #homeScreen,
+      body.wordo-splash-active #homeScreen *,
+      body.wordo-splash-active .wordo-floating-reward-bubble {
+        animation-play-state: paused !important;
+      }
+      #wordoUniverseSplash {
+        position: fixed; inset: 0; z-index: 2147483647;
+        display: grid; place-items: center; overflow: hidden;
+        background: #000; color: #fff; pointer-events: auto;
+        font-family: 'Trebuchet MS', Arial, sans-serif;
+      }
+      #wordoUniverseScene {
+        position: absolute; inset: 0; display: grid; place-items: center;
+        overflow: hidden; opacity: 1;
+      }
+      #wordoUniverseGate {
+        all: unset; box-sizing: border-box;
+        position: absolute; inset: 0; z-index: 5;
+        display: grid; place-items: center;
+        background: #000; color: #fff; cursor: pointer;
+        font-family: 'Trebuchet MS', Arial, sans-serif;
+        text-align: center;
+      }
+      #wordoUniverseGate:disabled { cursor: default; }
+      #wordoUniverseGate .wu-gate-copy {
+        display: grid; justify-items: center; gap: 12px;
+        padding: 18px; pointer-events: none;
+      }
+      #wordoUniverseGate .wu-gate-title {
+        font-size: clamp(17px, 4vw, 26px); font-weight: 400;
+        letter-spacing: .075em; color: #faf6ff; opacity: 0;
+      }
+      #wordoUniverseGate .wu-gate-tag {
+        font-size: clamp(10px, 2.7vw, 13px);
+        letter-spacing: .075em; color: #9c87b2; opacity: 0;
+      }
+      #wordoUniverseGate.wu-gate-ready .wu-gate-title {
+        animation: wuGateFocus 1.05s ease-out both,
+                   wuGateGlow 2.8s 1.05s ease-in-out infinite alternate;
+      }
+      #wordoUniverseGate.wu-gate-ready .wu-gate-tag {
+        animation: wuGateTag .8s .5s ease-out both;
+      }
+      @keyframes wuGateFocus {
+        from { opacity:0; filter:blur(8px); transform:scale(.97); letter-spacing:.18em; }
+        to { opacity:1; filter:blur(0); transform:scale(1); letter-spacing:.075em; }
+      }
+      @keyframes wuGateGlow {
+        from { text-shadow:0 0 4px #a16edc25; }
+        to { text-shadow:0 0 12px #a16edc80; }
+      }
+      @keyframes wuGateTag { from{opacity:0} to{opacity:1} }
+      #wordoUniverseGate.wu-gate-out {
+        animation: wuBlack 1.5s ease-in-out both;
+        pointer-events: none;
+      }
+      #wordoUniverseGate:focus-visible .wu-gate-title {
+        text-decoration: underline;
+        text-decoration-color: #9c87b2;
+        text-underline-offset: 7px;
+      }
+      #wordoUniverseSplash.wu-reduced #wordoUniverseGate.wu-gate-ready .wu-gate-title,
+      #wordoUniverseSplash.wu-reduced #wordoUniverseGate.wu-gate-ready .wu-gate-tag {
+        animation: none; opacity: 1;
+      }
+
+      #wordoUniverseScene .wu-light {
+        position: absolute; width: min(94vmin, 750px); aspect-ratio: 1;
+        background: radial-gradient(ellipse, #9b54ef65 0%, #53249b30 28%,
+            #1a144a22 48%, transparent 68%);
+        border-radius: 50%; opacity: 0; transform: scale(.03);
+      }
+      #wordoUniverseScene .wu-core {
+        position: absolute; width: 5px; height: 5px; border-radius: 50%;
+        background: #eee1ff; box-shadow: 0 0 15px 7px #ac70ff70;
+        opacity: 0;
+      }
+      #wordoUniverseScene .wu-orbit {
+        position: absolute; left: 50%; top: 50%;
+        font-size: clamp(13px, 3.5vmin, 26px); font-weight: 800;
+        line-height: 1; color: var(--color); opacity: 0;
+        text-shadow: 0 0 6px currentColor; pointer-events: none;
+      }
+      #wordoUniverseScene .wu-brand {
+        position: relative; z-index: 2; display: grid; justify-items: center;
+        width: min(88vw, 480px); gap: 5px;
+      }
+      #wordoUniverseScene .wu-emblem {
+        width: min(48vmin, 200px); height: auto;
+        opacity: 0; transform: scale(.7) translateY(8px);
+      }
+      #wordoUniverseScene .wu-word {
+        display: flex; justify-content: center; align-items: center;
+        font-size: clamp(37px, 10vmin, 79px); font-weight: 900;
+        letter-spacing: .13em; line-height: 1.1;
+      }
+      #wordoUniverseScene .wu-word span {
+        display: inline-block; opacity: 0;
+        color: #fff; text-shadow: 0 0 18px #9865dc75;
+      }
+      #wordoUniverseScene .wu-tag {
+        font-size: clamp(9px, 2.2vmin, 15px);
+        letter-spacing: .32em; color: #c19adf;
+        font-weight: 700; opacity: 0; white-space: nowrap;
+      }
+      #wordoUniverseScene .wu-ring {
+        position: absolute; width: min(65vmin, 450px); aspect-ratio: 1;
+        border: 1px solid #b78af1; border-radius: 50%;
+        opacity: 0; transform: scale(.1); pointer-events: none;
+      }
+
+      #wordoUniverseSplash.wu-running .wu-core {
+        animation: wuCore 1.8s ease-out both;
+      }
+      #wordoUniverseSplash.wu-running .wu-light {
+        animation: wuLight 3s ease-out both;
+      }
+      #wordoUniverseSplash.wu-running .wu-orbit {
+        animation: wuOrbit 2.4s cubic-bezier(.25,.55,.42,1) var(--delay) both;
+      }
+      #wordoUniverseSplash.wu-running .wu-emblem {
+        animation: wuEmblem .9s cubic-bezier(.2,.8,.25,1) 1.9s both;
+      }
+      #wordoUniverseSplash.wu-running .wu-word span {
+        animation: wuLetter 1.05s cubic-bezier(.2,.75,.22,1) var(--delay) both;
+      }
+      #wordoUniverseSplash.wu-running .wu-tag {
+        animation: wuTag .65s ease-out 2.65s both;
+      }
+      #wordoUniverseSplash.wu-running .wu-ring {
+        animation: wuPulse .7s ease-out 2.7s both;
+      }
+      @keyframes wuCore {
+        0% { opacity:0; transform:scale(.3); }
+        24% { opacity:1; transform:scale(1); }
+        60% { opacity:.9; transform:scale(1.6); }
+        100% { opacity:0; transform:scale(.7); }
+      }
+      @keyframes wuLight {
+        0% { opacity:0; transform:scale(.03); }
+        25% { opacity:.85; }
+        100% { opacity:.68; transform:scale(1); }
+      }
+      @keyframes wuOrbit {
+        0% { opacity:0; transform:translate(var(--x0),var(--y0)) rotate(-70deg) scale(.65); }
+        13% { opacity:.8; }
+        47% { opacity:.85; transform:translate(var(--x1),var(--y1)) rotate(28deg) scale(1); }
+        78% { opacity:.65; transform:translate(var(--x2),var(--y2)) rotate(100deg) scale(.75); }
+        100% { opacity:0; transform:translate(-50%,-50%) rotate(160deg) scale(.1); }
+      }
+      @keyframes wuEmblem {
+        from { opacity:0; transform:scale(.7) translateY(8px); }
+        to { opacity:1; transform:scale(1) translateY(0); }
+      }
+      @keyframes wuLetter {
+        0% { opacity:0; transform:translate(var(--from-x),var(--from-y)) rotate(var(--turn)) scale(.5); }
+        35% { opacity:1; }
+        100% { opacity:1; transform:translate(0,0) rotate(0) scale(1); }
+      }
+      @keyframes wuTag { from{opacity:0; transform:translateY(5px)} to{opacity:1; transform:none} }
+      @keyframes wuPulse { 0%{opacity:0;transform:scale(.4)} 24%{opacity:.55} 100%{opacity:0;transform:scale(1.7)} }
+      #wordoUniverseSplash.wu-out #wordoUniverseScene {
+        animation: wuBlack 1.5s ease-in-out both;
+      }
+      @keyframes wuBlack { from{opacity:1} to{opacity:0} }
+      #wordoUniverseSplash.wu-reveal {
+        animation: wuHomeReveal .65s ease-out both;
+      }
+      @keyframes wuHomeReveal { from{opacity:1} to{opacity:0} }
+    `;
+    document.head.appendChild(style);
+
+    const splash = document.createElement("div");
+    splash.id = "wordoUniverseSplash";
+    splash.innerHTML = `
+      <div id="wordoUniverseScene">
+        <div class="wu-light"></div><div class="wu-core"></div>
+        <div class="wu-ring"></div>
+        <div class="wu-brand">
+          <svg class="wu-emblem" viewBox="0 0 200 142" aria-hidden="true">
+            <defs>
+              <linearGradient id="wuMetal" x1="0" y1="0" x2=".2" y2="1">
+                <stop stop-color="#fff"/><stop offset=".5" stop-color="#d7bbff"/>
+                <stop offset="1" stop-color="#9565df"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="100" cy="92" rx="76" ry="23" transform="rotate(-25 100 92)" fill="none" stroke="#7554bf" stroke-width="2"/>
+            <text x="100" y="130" text-anchor="middle" font-size="91"
+              font-family="Arial,sans-serif" font-weight="900" fill="url(#wuMetal)">W</text>
+            <g id="wuCrystalFallback">
+              <path d="M100 12 L124 32 L100 58 L76 32Z" fill="#287ccc" stroke="#92eaff" stroke-width="1.5"/>
+              <path d="M76 32 L100 32 L100 12Z" fill="#b9f4ff"/>
+              <path d="M100 12 L100 32 L124 32Z" fill="#5ed9ff"/>
+              <path d="M76 32 L100 58 L100 32Z" fill="#2352b7"/>
+            </g>
+            <g id="wuLiveCrystal" aria-hidden="true"></g>
+            <ellipse cx="100" cy="92" rx="76" ry="23" transform="rotate(-25 100 92)"
+              fill="none" stroke="#c38aff" stroke-width="2.3" stroke-dasharray="160 180" stroke-dashoffset="10"/>
+          </svg>
+          <div class="wu-word"></div>
+          <div class="wu-tag">THE WORLD OF WORDS</div>
+        </div>
+      </div>
+      <button id="wordoUniverseGate" type="button" disabled
+          aria-label="Tap anywhere to begin. Best experienced with sound.">
+        <span class="wu-gate-copy">
+          <span class="wu-gate-title">Tap anywhere to begin</span>
+          <span class="wu-gate-tag">Best experienced with sound</span>
+        </span>
+      </button>`;
+    body.classList.add("wordo-splash-active");
+    document.documentElement.classList.add("wordo-splash-active");
+    body.appendChild(splash);
+
+    const scene = splash.querySelector("#wordoUniverseScene");
+    const word = splash.querySelector(".wu-word");
+    const vectors = [[-29,-22,-48],[18,-31,46],[37,-4,65],[-27,28,-62],[31,25,53]];
+    Array.from("WORDO").forEach((letter, i) => {
+        const node = document.createElement("span");
+        node.textContent = letter;
+        node.style.setProperty("--from-x", vectors[i][0] + "vmin");
+        node.style.setProperty("--from-y", vectors[i][1] + "vmin");
+        node.style.setProperty("--turn", vectors[i][2] + "deg");
+        node.style.setProperty("--delay", (1.42 + i * .12) + "s");
+        word.appendChild(node);
+    });
+
+    const mobile = window.matchMedia("(max-width: 700px)").matches;
+    const count = mobile ? 20 : 26;
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+        const node = document.createElement("span");
+        node.className = "wu-orbit";
+        node.textContent = String.fromCharCode(65 + i);
+        const angle = i * 2.39996;
+        const radius = 26 + (i % 6) * 4.2;
+        const point = (n, a, r) => {
+            node.style.setProperty("--x" + n, (Math.cos(a) * r).toFixed(2) + "vmin");
+            node.style.setProperty("--y" + n, (Math.sin(a) * r * .8).toFixed(2) + "vmin");
+        };
+        point(0, angle, radius * 1.45);
+        point(1, angle + 1.1, radius);
+        point(2, angle + 2.3, radius * .55);
+        node.style.setProperty("--delay", (.14 + (i % 9) * .045) + "s");
+        node.style.setProperty("--color", ["#b77dff","#69dfff","#e6dcff"][i % 3]);
+        fragment.appendChild(node);
+    }
+    scene.insertBefore(fragment, scene.querySelector(".wu-brand"));
+
+    const gate = splash.querySelector("#wordoUniverseGate");
+    // Its first 1.8 seconds are silent. Play in the real click gesture.
+    const introAudio = new Audio("wordo-intro-entry.mp3");
+    introAudio.preload = "auto";
+    let done = false, begun = false, reduced = false, gateReady = false;
+    const timers = [];
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function releaseHome() {
+        body.classList.remove("wordo-splash-active");
+        document.documentElement.classList.remove("wordo-splash-active");
+    }
+
+    // Real projected 3D crystal facets. No images, WebGL or permanent loop.
+    const crystalGroup = splash.querySelector("#wuLiveCrystal");
+    const crystalFallback = splash.querySelector("#wuCrystalFallback");
+    const crystalPoints = [], crystalFaces = [], crystalPaths = [];
+    let crystalFrame = null, crystalStarted = 0, crystalLast = 0;
+    let crystalActive = false;
+    const gemSides = 8, tau = Math.PI * 2;
+
+    function gemRing(radius, y, angleOffset = 0) {
+        const first = crystalPoints.length;
+        for (let i = 0; i < gemSides; i++) {
+            const a = i * tau / gemSides + angleOffset;
+            crystalPoints.push([Math.cos(a) * radius, y, Math.sin(a) * radius]);
+        }
+        return i => first + (i + gemSides) % gemSides;
+    }
+    const gemTable = gemRing(14.5, 17, Math.PI / 8);
+    const gemCrown = gemRing(25.5, 3);
+    const gemGirdle = gemRing(25.5, .2);
+    const gemPavilion = gemRing(14.3, -11.5, Math.PI / 8);
+    const gemTip = crystalPoints.push([0, -25, 0]) - 1;
+
+    function gemFace(indices, kind) {
+        const a = crystalPoints[indices[0]], b = crystalPoints[indices[1]];
+        const c = crystalPoints[indices[2]];
+        const u = b.map((v, i) => v - a[i]), v = c.map((n, i) => n - a[i]);
+        let normal = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0]
+        ];
+        const len = Math.hypot(...normal) || 1;
+        normal = normal.map(n => n / len);
+        const center = [0, 1, 2].map(j =>
+            indices.reduce((sum, i) => sum + crystalPoints[i][j], 0) / indices.length);
+        if (normal.reduce((sum, n, j) => sum + n * center[j], 0) < 0) {
+            indices = indices.slice().reverse();
+            normal = normal.map(n => -n);
+        }
+        crystalFaces.push({ indices, normal, kind, seed: crystalFaces.length });
+    }
+    gemFace(Array.from({ length: gemSides }, (_, i) => gemTable(i)), "table");
+    for (let i = 0; i < gemSides; i++) {
+        const next = i + 1;
+        gemFace([gemTable(i), gemCrown(i), gemCrown(next)], "crown");
+        gemFace([gemTable(i), gemCrown(next), gemTable(next)], "star");
+        gemFace([gemCrown(i), gemGirdle(i), gemGirdle(next), gemCrown(next)], "girdle");
+        gemFace([gemGirdle(i), gemPavilion(i), gemGirdle(next)], "pavilion");
+        gemFace([gemGirdle(next), gemPavilion(i), gemPavilion(next)], "pavilion");
+        gemFace([gemPavilion(i), gemTip, gemPavilion(next)], "point");
+    }
+
+    const clampGem = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+    const keyLight = [-.52, .66, .54], fillLight = [.75, .25, .6];
+    const halfLight = [-.27, .35, .9];
+    const gemDot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+
+    function renderCrystal(time) {
+        const yaw = time * Math.PI * 2 / 1.65 + .24;
+        const tilt = .22 + Math.sin(time * 1.7) * .075;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cx = Math.cos(tilt), sx = Math.sin(tilt);
+        function rotate(p) {
+            const x = p[0]*cy + p[2]*sy;
+            const z = -p[0]*sy + p[2]*cy;
+            return [x, p[1]*cx - z*sx, p[1]*sx + z*cx];
+        }
+        const rotated = crystalPoints.map(rotate);
+        const projected = rotated.map(p => {
+            const perspective = 145 / (145 - p[2]);
+            return [100 + p[0]*perspective, 33 - p[1]*perspective];
+        });
+        const visible = [];
+        for (const face of crystalFaces) {
+            const n = rotate(face.normal);
+            if (n[2] <= .025) continue;
+            const depth = face.indices.reduce((sum, i) => sum + rotated[i][2], 0) /
+                face.indices.length;
+            const diffuse = Math.max(0, gemDot(n, keyLight));
+            const rim = Math.max(0, gemDot(n, fillLight));
+            const specular = Math.pow(Math.max(0, gemDot(n, halfLight)), 13);
+            const refraction = .5 + .5*Math.sin(face.seed*2.39 + yaw*1.35);
+            const fresnel = Math.pow(1-Math.max(0,n[2]),2);
+            let light = .12 + .49*diffuse + .18*rim + .16*refraction + .12*fresnel;
+            if (face.kind === "table") light += .15;
+            if (face.kind === "star") light += .10;
+            if (face.kind === "girdle") light += .15;
+            light = clampGem(light, 0, 1);
+            // Blue interior, cyan reflections and icy white specular flashes.
+            const white = clampGem(specular*.8 + Math.max(0,light-.79)*2.1, 0, .87);
+            const color = [
+                13 + 36*light,
+                52 + 143*light,
+                115 + 130*light
+            ].map(c => Math.round(clampGem(c*(1-white)+255*white,0,255)));
+            const d = face.indices.map((i,j) => {
+                const p = projected[i];
+                return (j ? "L" : "M") + p[0].toFixed(2) + " " + p[1].toFixed(2);
+            }).join(" ") + " Z";
+            visible.push({
+                depth, d, color: "rgb(" + color.join(",") + ")",
+                edge: "rgba(177,239,255," + (.12 + .28*diffuse + .15*specular).toFixed(2) + ")"
+            });
+        }
+        visible.sort((a,b) => a.depth-b.depth);
+        crystalPaths.forEach((path, i) => {
+            const face = visible[i];
+            if (!face) {
+                path.setAttribute("visibility", "hidden");
+                return;
+            }
+            path.setAttribute("visibility", "visible");
+            path.setAttribute("d", face.d);
+            path.setAttribute("fill", face.color);
+            path.setAttribute("stroke", face.edge);
+        });
+    }
+
+    function startCrystal() {
+        if (crystalActive || done || !crystalGroup || !crystalPaths.length) return;
+        crystalActive = true;
+        crystalStarted = performance.now();
+        crystalLast = -Infinity;
+        function tick(now) {
+            crystalFrame = null;
+            if (!crystalActive || done) return;
+            // Keep the crystal rotating even while the parent fades away.
+            if (now - crystalLast >= (mobile ? 1000/24 : 1000/30)-1) {
+                renderCrystal((now - crystalStarted)/1000);
+                crystalLast = now;
+            }
+            crystalFrame = requestAnimationFrame(tick);
+        }
+        crystalFrame = requestAnimationFrame(tick);
+    }
+    function stopCrystal() {
+        crystalActive = false;
+        if (crystalFrame !== null) cancelAnimationFrame(crystalFrame);
+        crystalFrame = null;
+    }
+
+    if (crystalGroup && crystalFallback) {
+        try {
+            for (let i = 0; i < crystalFaces.length; i++) {
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("stroke-width", ".38");
+                path.setAttribute("stroke-linejoin", "round");
+                crystalGroup.appendChild(path);
+                crystalPaths.push(path);
+            }
+            renderCrystal(0);
+            crystalFallback.setAttribute("visibility", "hidden");
+        } catch {
+            crystalGroup.replaceChildren();
+            crystalPaths.length = 0;
+        }
+    }
+
+
+    /* Autoplay is optional. A blocked browser never blocks the homepage. */
+    let attempting = false;
+    function homeMusic() {
+        if (typeof musicEnabled === "undefined" || !musicEnabled ||
+            typeof currentMusic === "undefined" || !currentMusic.paused ||
+            attempting || document.getElementById("wordoCinemaFade") ||
+            document.getElementById("wordoModeDialog")?.open ||
+            typeof isHomeScreenActive !== "function" || !isHomeScreenActive()) return;
+        attempting = true;
+        const track = currentMusic;
+        const volume = Number(musicVolume.value);
+        try {
+            track.volume = 0;
+            playRandomMusic();
+            track.play().then(() => {
+                attempting = false;
+                document.removeEventListener("click", retryMusic, true);
+                const start = performance.now();
+                function ramp(now) {
+                    if (track.paused || !musicEnabled ||
+                        document.getElementById("wordoCinemaFade") ||
+                        document.getElementById("wordoModeDialog")?.open ||
+                        !isHomeScreenActive()) return;
+                    const t = Math.max(0, Math.min(1, (now - start) / 1000));
+                    track.volume = Number(musicVolume.value) * t;
+                    if (t < 1) requestAnimationFrame(ramp);
+                }
+                requestAnimationFrame(ramp);
+            }).catch(() => {
+                attempting = false;
+                track.volume = volume;
+            });
+        } catch {
+            attempting = false;
+            track.volume = volume;
+        }
+    }
+    function retryMusic(event) {
+        if (event.target instanceof Element &&
+            event.target.closest("#playButton, #musicToggle, #wordoAdventureMode, #wordoStormMode")) return;
+        if (typeof currentMusic !== "undefined" && !currentMusic.paused) {
+            document.removeEventListener("click", retryMusic, true);
+            return;
+        }
+        homeMusic();
+    }
+    function finish() {
+        if (done) return;
+        done = true;
+        timers.forEach(clearTimeout);
+        introAudio.pause();
+        stopCrystal();
+        releaseHome();
+        splash.remove();
+        style.remove();
+        document.removeEventListener("keydown", blockKeys, true);
+        if (typeof scheduleFloatingRewardBubble === "function" &&
+            typeof isHomeScreenActive === "function" && isHomeScreenActive()) {
+            scheduleFloatingRewardBubble(1800);
+        }
+        document.addEventListener("click", retryMusic, true);
+        homeMusic();
+    }
+    function begin() {
+        if (!gateReady || begun || done) return;
+        begun = true;
+        gate.disabled = true;
+
+        if (reduced) {
+            finish();
+            return;
+        }
+
+        // Must occur synchronously inside a real user gesture.
+        try {
+            if (typeof musicEnabled !== "undefined" && musicEnabled) {
+                introAudio.volume = Number(musicVolume.value);
+                introAudio.currentTime = 0;
+                introAudio.play().catch(() => {});
+            }
+        } catch {}
+
+        gate.classList.add("wu-gate-out");
+        later(() => {
+            gate.remove();
+            splash.setAttribute("aria-hidden", "true");
+            splash.classList.add("wu-running");
+            later(startCrystal, 1750);
+            later(() => splash.classList.add("wu-out"), 3400);
+            later(stopCrystal, 4900);
+            later(() => {
+                // 3.4s animation + 1.5s fade + 1s complete darkness.
+                releaseHome();
+                splash.classList.add("wu-reveal");
+                later(finish, 650);
+            }, 5900);
+        }, 1800);
+    }
+
+    function blockKeys(event) {
+        if (!begun && gateReady &&
+            (event.key === "Enter" || event.key === " ")) {
+            begin();
+        } else if (event.key === "Escape") {
+            finish();
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+    document.addEventListener("keydown", blockKeys, true);
+    gate.addEventListener("click", begin);
+
+    // Wait a full second after the first black frame.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (done) return;
+        reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+            body.classList.contains("wordo-background-animations-off");
+        if (reduced) splash.classList.add("wu-reduced");
+        later(() => {
+            if (done) return;
+            gateReady = true;
+            gate.disabled = false;
+            gate.classList.add("wu-gate-ready");
+        }, 1000);
+    }));
+})();
+
 /* =========================================
    WORDO - COMPLETE GAME SYSTEM
    LEVEL 1: ANIMAL KINGDOM
@@ -636,6 +1197,7 @@ function checkAnswers() {
 
     wrongCount = incorrect;
 document.getElementById("wrongCount").textContent = wrongCount;
+    document.dispatchEvent(new CustomEvent("wordo-adventure-check",{detail:incorrect}));
 
     saveLevelData();
     updateProgress();
@@ -888,7 +1450,8 @@ playButton.addEventListener("click", function () {
 
     hideFloatingRewardBubble();
     homeScreen.style.display = "none";
-    playTransition.style.display = "flex";
+    const cinematicModeEntry = Boolean(document.getElementById("wordoModeExitCurtain"));
+    playTransition.style.display = cinematicModeEntry ? "none" : "flex";
 
     if (musicEnabled && currentMusic.paused) {
         playRandomMusic();
@@ -903,7 +1466,7 @@ playButton.addEventListener("click", function () {
         displayLevel();
         showLevelIntro();
 
-    }, 1400);
+    }, cinematicModeEntry ? 0 : 1400);
 });
 
 
@@ -1329,6 +1892,7 @@ function hideFloatingRewardBubble() {
 }
 
 function isHomeScreenActive() {
+    if (document.body.classList.contains("wordo-splash-active")) return false;
     const levelSelect = document.getElementById("levelSelectScreen");
     const popup = document.getElementById("homePopup");
 
@@ -2111,6 +2675,7 @@ initializeLoginRewards();
     const playtimeTimer = setInterval(updatePlaytime, 1000);
 
     document.addEventListener("visibilitychange", updatePlaytime);
+    document.addEventListener("wordo-flush-playtime", updatePlaytime);
 
     window.addEventListener("pagehide", () => {
         updatePlaytime();
@@ -3515,577 +4080,6 @@ function makePlanetRenderer(canvas, texture, options) {
 
     scheduleFloatingRewardBubble(remaining() || 1800);
 
-})();
-/* ==========================================================
-   WORDO - MAGIC WELCOME ENTRANCE
-   ADD ONCE AT THE VERY BOTTOM OF script.js
-   No changes to index.html, style.css or the existing game.
-========================================================== */
-(function initializeWordoWelcomeEntrance() {
-    "use strict";
-
-    if (document.getElementById("wordoWelcomeDialog")) return;
-
-    const style = document.createElement("style");
-    style.id = "wordoWelcomeStyles";
-    style.textContent = `
-/* Everything below is scoped to the new welcome window. */
-#wordoWelcomeDialog {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    padding: 0;
-    width: min(840px, calc(100vw - 32px));
-    max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
-    height: fit-content;
-    border: 0;
-    background: transparent;
-    color: #fff;
-    font-family: inherit;
-    overflow: visible;
-    box-sizing: border-box;
-    z-index: 2147483647;
-}
-#wordoWelcomeDialog:not([open]) { display: none; }
-#wordoWelcomeDialog::backdrop {
-    background: rgba(15, 4, 33, .77);
-    animation: wordoWelcomeBackdrop .36s ease both;
-}
-#wordoWelcomeDialog.ww-closing::backdrop {
-    animation: wordoWelcomeBackdropOut .32s ease both;
-}
-#wordoWelcomeDialog.ww-fallback {
-    box-shadow: 0 0 0 200vmax rgba(15, 4, 33, .77);
-    display: block;
-}
-#wordoWelcomeDialog .ww-panel {
-    position: relative;
-    isolation: isolate;
-    box-sizing: border-box;
-    width: 100%;
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
-    scrollbar-width: thin;
-    padding: 22px 40px 42px;
-    text-align: center;
-    border: 3px solid #ecb1ff;
-    border-radius: 50px;
-    background:
-        radial-gradient(ellipse at 50% 12%, rgba(86, 62, 177, .46), transparent 49%),
-        radial-gradient(ellipse at 100% 100%, rgba(159, 29, 244, .42), transparent 42%),
-        radial-gradient(ellipse at 0% 0%, rgba(149, 46, 236, .5), transparent 43%),
-        linear-gradient(155deg, #39116a 0%, #230947 43%, #2f0751 77%, #41146a 100%);
-    box-shadow:
-        0 0 0 1px #b849ff,
-        0 0 12px #d779ff,
-        0 0 30px rgba(181, 56, 255, .72),
-        0 20px 70px rgba(20, 3, 43, .85),
-        inset 0 0 21px rgba(180, 95, 255, .38);
-    animation: wordoWelcomePop .58s cubic-bezier(.17,.8,.25,1.12) both;
-}
-#wordoWelcomeDialog .ww-panel::before {
-    content: "";
-    position: absolute;
-    inset: 8px;
-    border: 1.5px solid rgba(255, 190, 245, .90);
-    border-radius: 40px;
-    pointer-events: none;
-    z-index: 2;
-    box-shadow: 0 0 8px #d891ff80, inset 0 0 8px #d891ff4d;
-}
-#wordoWelcomeDialog .ww-panel::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background:
-        linear-gradient(144deg, transparent 12%, #da92ff0f 12.5%, transparent 58%),
-        linear-gradient(325deg, #cc60ff0d 0 12%, transparent 12.5% 100%);
-}
-#wordoWelcomeDialog .ww-corner {
-    position: absolute;
-    color: #fff;
-    line-height: 1;
-    font-size: 40px;
-    text-shadow: 0 0 7px #fff, 0 0 18px #ffa7ff, 0 0 28px #e363ff;
-    z-index: 3;
-    pointer-events: none;
-    animation: wordoWelcomeTwinkle 2.8s ease-in-out infinite;
-}
-#wordoWelcomeDialog .ww-corner-a { top: 0; left: 10px; }
-#wordoWelcomeDialog .ww-corner-b { bottom: 1px; right: 10px; animation-delay: -1.4s; }
-
-/* The halo rotates while the faceted diamond stays upright. */
-#wordoWelcomeDialog .ww-jewel-stage {
-    position: relative;
-    width: 205px;
-    height: 185px;
-    margin: 0 auto 2px;
-    display: grid;
-    place-items: center;
-    isolation: isolate;
-}
-#wordoWelcomeDialog .ww-aura {
-    position: absolute;
-    inset: 3%;
-    border-radius: 50%;
-    z-index: -2;
-    background: radial-gradient(circle, #57e9ff5e, #267afc34 36%, #b74bff22 57%, transparent 73%);
-}
-#wordoWelcomeDialog .ww-ring {
-    position: absolute;
-    z-index: -1;
-    border-radius: 50%;
-    pointer-events: none;
-    will-change: transform;
-}
-#wordoWelcomeDialog .ww-ring-outer {
-    width: 172px;
-    height: 172px;
-    background: conic-gradient(from 25deg,
-        transparent 0deg 24deg, #9d54ff44 48deg,
-        #c785ff 106deg, #f3d9ff 128deg, transparent 164deg,
-        #45e8ff20 200deg, #35bdff 234deg, #b6f4ff 266deg,
-        #7372ff 292deg, transparent 333deg);
-    -webkit-mask: radial-gradient(circle, transparent 65%, #000 67% 69%, transparent 71%);
-    mask: radial-gradient(circle, transparent 65%, #000 67% 69%, transparent 71%);
-    filter: drop-shadow(0 0 5px #a95aff);
-    animation: wordoWelcomeSpin 5.2s linear infinite;
-}
-#wordoWelcomeDialog .ww-ring-inner {
-    width: 154px;
-    height: 154px;
-    background: conic-gradient(from -50deg,
-        #46e8ff 0deg, #d9ffff 23deg, #42bfff 55deg,
-        transparent 112deg 164deg, #b47dff33 183deg,
-        #db92ff 225deg, #ad4dff 251deg,
-        transparent 311deg 323deg, #46e8ff 360deg);
-    -webkit-mask: radial-gradient(circle, transparent 63%, #000 65% 69%, transparent 71%);
-    mask: radial-gradient(circle, transparent 63%, #000 65% 69%, transparent 71%);
-    filter: drop-shadow(0 0 6px #42dfff);
-    animation: wordoWelcomeSpin 3.8s linear infinite reverse;
-}
-#wordoWelcomeDialog .ww-orbit {
-    position: absolute;
-    width: 190px;
-    height: 190px;
-    z-index: 0;
-    border-radius: 50%;
-    animation: wordoWelcomeSpin 4.5s linear infinite;
-    pointer-events: none;
-}
-#wordoWelcomeDialog .ww-orbit::after {
-    content: "";
-    position: absolute;
-    left: calc(50% - 3px);
-    top: 0;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #e6ffff;
-    box-shadow: 0 0 5px 2px #70efff, 0 0 15px 4px #a762ff;
-}
-#wordoWelcomeDialog .ww-diamond {
-    position: relative;
-    width: 132px;
-    height: 110px;
-    z-index: 1;
-    filter: drop-shadow(0 0 9px #67e9ff) drop-shadow(0 0 17px #278cff);
-    animation: wordoWelcomeFloat 3s ease-in-out infinite;
-}
-/* Faceted cyan gemstone: all shapes are CSS, no external image required. */
-#wordoWelcomeDialog .ww-gem-shape {
-    position: absolute;
-    inset: 0;
-    background: #d3ffff;
-    clip-path: polygon(20% 5%, 80% 5%, 99% 34%, 50% 99%, 1% 34%);
-}
-#wordoWelcomeDialog .ww-gem-face { position: absolute; inset: 2px; }
-#wordoWelcomeDialog .ww-face-top {
-    background: linear-gradient(180deg, #bffeff, #58efff 70%, #21baff);
-    clip-path: polygon(20% 5%, 80% 5%, 66% 33%, 34% 33%);
-}
-#wordoWelcomeDialog .ww-face-top-left {
-    background: linear-gradient(135deg, #f2ffff, #4deeff 74%);
-    clip-path: polygon(20% 5%, 34% 33%, 1% 34%);
-}
-#wordoWelcomeDialog .ww-face-top-right {
-    background: linear-gradient(35deg, #0dc3fd, #8ffcff);
-    clip-path: polygon(80% 5%, 99% 34%, 66% 33%);
-}
-#wordoWelcomeDialog .ww-face-left {
-    background: linear-gradient(90deg, #2d7dff, #5ef2ff 90%);
-    clip-path: polygon(1% 35%, 34% 34%, 50% 99%);
-}
-#wordoWelcomeDialog .ww-face-center {
-    background: linear-gradient(180deg, #65efff, #008fdb 55%, #1bd9ff);
-    clip-path: polygon(34% 34%, 66% 34%, 50% 99%);
-}
-#wordoWelcomeDialog .ww-face-right {
-    background: linear-gradient(140deg, #138afa, #0e4fbd 70%, #4ff9ff);
-    clip-path: polygon(66% 34%, 99% 35%, 50% 99%);
-}
-#wordoWelcomeDialog .ww-gem-glint {
-    position: absolute;
-    left: 20%;
-    top: 4%;
-    color: #fff;
-    font-size: 26px;
-    line-height: 1;
-    text-shadow: 0 0 10px #d9ffff;
-    animation: wordoWelcomeTwinkle 2.5s ease-in-out infinite;
-}
-#wordoWelcomeDialog .ww-star {
-    position: absolute;
-    color: #f0f7ff;
-    text-shadow: 0 0 8px #b7cfff, 0 0 14px #b66cff;
-    pointer-events: none;
-    font-size: 20px;
-    line-height: 1;
-    animation: wordoWelcomeTwinkle 2.6s ease-in-out infinite;
-}
-#wordoWelcomeDialog .ww-s1 { left: -40px; top: 48%; animation-delay: -.3s; }
-#wordoWelcomeDialog .ww-s2 { left: -7px; top: 22%; font-size: 12px; animation-delay: -1.3s; }
-#wordoWelcomeDialog .ww-s3 { right: -40px; top: 24%; animation-delay: -.8s; }
-#wordoWelcomeDialog .ww-s4 { right: -9px; top: 58%; font-size: 12px; animation-delay: -2.1s; }
-#wordoWelcomeDialog .ww-title {
-    margin: 1px 0 10px;
-    font-family: inherit;
-    font-size: clamp(29px, 4.1vw, 55px);
-    line-height: 1.14;
-    font-weight: 1000;
-    letter-spacing: .3px;
-    color: #ffe66d;
-    background: linear-gradient(180deg, #fff4ad 0%, #ffdc61 35%, #ffb84c 72%, #ff8e9b 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 3px 4px #13062a80);
-}
-#wordoWelcomeDialog .ww-subtitle {
-    margin: 0 0 28px;
-    color: white;
-    font-size: clamp(16px, 2.6vw, 31px);
-    line-height: 1.35;
-    font-weight: 700;
-}
-#wordoWelcomeDialog .ww-enter {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    max-width: 100%;
-    width: min(525px,100%);
-    min-height: 72px;
-    padding: 17px 26px;
-    overflow: hidden;
-    border-radius: 60px;
-    border: 2px solid rgba(255, 241, 238, .85);
-    background: linear-gradient(135deg, #ffe66d, #ffae42 50%, #ff59c7);
-    color: #351078;
-    font: inherit;
-    font-size: clamp(22px, 3vw, 37px);
-    line-height: 1.15;
-    font-weight: 1000;
-    cursor: pointer;
-    box-shadow: 0 4px 0 #c94094, 0 8px 26px #ff59c758, inset 0 1px 4px #fff8cc;
-    text-shadow: 0 1px 0 #ffeaa570;
-    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
-    touch-action: manipulation;
-}
-#wordoWelcomeDialog .ww-enter::before {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    top: -70%;
-    bottom: -70%;
-    width: 28%;
-    left: -44%;
-    transform: rotate(28deg);
-    background: linear-gradient(90deg, transparent, #ffffff66, transparent);
-    animation: wordoWelcomeShine 3.6s ease-in-out infinite;
-}
-#wordoWelcomeDialog .ww-note {
-    font-size: 1.1em;
-    line-height: 1;
-    font-family: inherit;
-}
-#wordoWelcomeDialog .ww-enter:hover {
-    transform: translateY(-2px) scale(1.025);
-    filter: brightness(1.08);
-    box-shadow: 0 6px 0 #c94094, 0 10px 32px #ff59c780, inset 0 1px 4px #fff8cc;
-}
-#wordoWelcomeDialog .ww-enter:active { transform: translateY(3px) scale(.99); }
-#wordoWelcomeDialog .ww-enter:focus-visible { outline: 3px solid #86efff; outline-offset: 5px; }
-#wordoWelcomeDialog .ww-enter:disabled { cursor: default; }
-#wordoWelcomeDialog.ww-closing .ww-panel {
-    animation: wordoWelcomeExit .32s ease both;
-}
-@keyframes wordoWelcomeSpin { to { transform: rotate(360deg); } }
-@keyframes wordoWelcomeFloat {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-}
-@keyframes wordoWelcomeTwinkle {
-    0%,100% { opacity: .43; transform: scale(.78); }
-    50% { opacity: 1; transform: scale(1.1); }
-}
-@keyframes wordoWelcomeShine {
-    0%,45% { left: -45%; }
-    76%,100% { left: 125%; }
-}
-@keyframes wordoWelcomePop {
-    from { opacity: 0; transform: translateY(14px) scale(.83); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes wordoWelcomeExit {
-    from { opacity: 1; transform: scale(1); }
-    to { opacity: 0; transform: scale(.94); }
-}
-@keyframes wordoWelcomeBackdrop { from { opacity: 0; } to { opacity: 1; } }
-@keyframes wordoWelcomeBackdropOut { from { opacity: 1; } to { opacity: 0; } }
-@media (max-width: 600px) {
-    #wordoWelcomeDialog { width: calc(100vw - 24px); max-width: calc(100vw - 24px); }
-    #wordoWelcomeDialog .ww-panel { padding: 14px 20px 30px; border-radius: 30px; }
-    #wordoWelcomeDialog .ww-panel::before { inset: 6px; border-radius: 23px; }
-    #wordoWelcomeDialog .ww-corner { font-size: 28px; }
-    #wordoWelcomeDialog .ww-jewel-stage { transform: scale(.86); margin: -4px auto -10px; }
-    #wordoWelcomeDialog .ww-title { font-size: clamp(25px, 7.3vw, 40px); }
-    #wordoWelcomeDialog .ww-subtitle { margin-bottom: 22px; font-size: 18px; }
-    #wordoWelcomeDialog .ww-enter { min-height: 58px; padding: 14px 12px; font-size: clamp(19px, 5.8vw, 29px); }
-}
-@media (max-height: 490px) {
-    #wordoWelcomeDialog .ww-panel { padding: 8px 24px 23px; }
-    #wordoWelcomeDialog .ww-jewel-stage { transform: scale(.73); margin: -26px auto -22px; }
-    #wordoWelcomeDialog .ww-title { font-size: clamp(24px, 4.1vw, 40px); }
-    #wordoWelcomeDialog .ww-subtitle { margin-bottom: 14px; font-size: 18px; }
-    #wordoWelcomeDialog .ww-enter { min-height: 50px; font-size: 23px; padding: 12px 18px; }
-}
-body.wordo-background-animations-off #wordoWelcomeDialog .ww-panel,
-body.wordo-background-animations-off #wordoWelcomeDialog .ww-panel *,
-body.wordo-background-animations-off #wordoWelcomeDialog::backdrop {
-    animation: none !important;
-    transition: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-    #wordoWelcomeDialog .ww-panel,
-    #wordoWelcomeDialog .ww-panel *,
-    #wordoWelcomeDialog::backdrop { animation: none !important; transition: none !important; }
-}
-`;
-    document.head.appendChild(style);
-
-    const dialog = document.createElement("dialog");
-    dialog.id = "wordoWelcomeDialog";
-    dialog.setAttribute("aria-labelledby", "wordoWelcomeTitle");
-    dialog.setAttribute("aria-describedby", "wordoWelcomeSubtitle");
-    dialog.setAttribute("aria-modal", "true");
-    dialog.innerHTML = `
-        <section class="ww-panel">
-            <span class="ww-corner ww-corner-a" aria-hidden="true">✦</span>
-            <span class="ww-corner ww-corner-b" aria-hidden="true">✦</span>
-            <div class="ww-jewel-stage" aria-hidden="true">
-                <div class="ww-aura"></div>
-                <div class="ww-ring ww-ring-outer"></div>
-                <div class="ww-ring ww-ring-inner"></div>
-                <div class="ww-orbit"></div>
-                <span class="ww-star ww-s1">✦</span>
-                <span class="ww-star ww-s2">✧</span>
-                <span class="ww-star ww-s3">✦</span>
-                <span class="ww-star ww-s4">✧</span>
-                <div class="ww-diamond">
-                    <div class="ww-gem-shape"></div>
-                    <i class="ww-gem-face ww-face-top"></i>
-                    <i class="ww-gem-face ww-face-top-left"></i>
-                    <i class="ww-gem-face ww-face-top-right"></i>
-                    <i class="ww-gem-face ww-face-left"></i>
-                    <i class="ww-gem-face ww-face-center"></i>
-                    <i class="ww-gem-face ww-face-right"></i>
-                    <span class="ww-gem-glint">✦</span>
-                </div>
-            </div>
-            <h1 class="ww-title" id="wordoWelcomeTitle">WELCOME TO WORDO</h1>
-            <p class="ww-subtitle" id="wordoWelcomeSubtitle">Your adventure is about to begin.</p>
-            <button type="button" class="ww-enter" id="wordoEnterWebsite" autofocus>
-                ENTER WORDO <span class="ww-note" aria-hidden="true">♫</span>
-            </button>
-        </section>`;
-    document.body.appendChild(dialog);
-
-    const enter = document.getElementById("wordoEnterWebsite");
-    let entering = false;
-    const previouslyFocused = document.activeElement;
-    const temporarilyInert = [];
-
-    function removeWelcome() {
-        if (typeof dialog.close === "function" && dialog.open) dialog.close();
-        dialog.remove();
-        style.remove();
-        temporarilyInert.forEach(element => { element.inert = false; });
-        if (previouslyFocused && previouslyFocused !== document.body &&
-            previouslyFocused.isConnected && typeof previouslyFocused.focus === "function") {
-            previouslyFocused.focus({preventScroll: true});
-        }
-    }
-
-    // Do not let Escape or a click outside bypass the entrance gesture.
-    dialog.addEventListener("cancel", event => event.preventDefault());
-    dialog.addEventListener("keydown", event => {
-        if (event.key === "Tab") {
-            event.preventDefault();
-            if (!enter.disabled) enter.focus({preventScroll: true});
-        }
-    });
-
-    enter.addEventListener("click", () => {
-        if (entering) return;
-        entering = true;
-
-        // Start the EXISTING game soundtrack within this real user click.
-        // No timer, async wait, new track system or forced volume change.
-        // Respect the player's saved Music OFF setting.
-        try {
-            if (typeof musicEnabled !== "undefined" && musicEnabled &&
-                typeof currentMusic !== "undefined" && currentMusic.paused &&
-                typeof playRandomMusic === "function") {
-                if (typeof musicToggle !== "undefined" && musicToggle) {
-                    musicToggle.textContent = "🎵 MUSIC ON";
-                }
-                playRandomMusic();
-            }
-        } catch (error) {
-            // Entrance still works if audio is unavailable.
-            console.warn("WORDO: Music could not start on entrance.", error);
-        }
-
-        enter.disabled = true;
-        const still = document.body.classList.contains("wordo-background-animations-off") ||
-            (typeof window.matchMedia === "function" &&
-             window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-        if (still) {
-            removeWelcome();
-        } else {
-            dialog.classList.add("ww-closing");
-            setTimeout(removeWelcome, 340);
-        }
-    });
-
-    // A native modal automatically blocks interaction with the game behind it.
-    // It is removed fully after entry. No saved game data is modified.
-    try {
-        dialog.showModal();
-    } catch {
-        // Safe fallback for browsers without the native dialog method.
-        dialog.classList.add("ww-fallback");
-        dialog.setAttribute("open", "");
-        Array.from(document.body.children).forEach(element => {
-            if (element !== dialog && !element.inert) {
-                element.inert = true;
-                temporarilyInert.push(element);
-            }
-        });
-    }
-    enter.focus({preventScroll: true});
-})();
-/* WORDO - Smaller welcome window and hidden scrollbars */
-(function () {
-    const styles = document.getElementById("wordoWelcomeStyles");
-    if (!styles) return;
-
-    styles.textContent += `
-        html:has(#wordoWelcomeDialog[open]) {
-            overflow: hidden;
-            scrollbar-gutter: stable;
-        }
-
-        #wordoWelcomeDialog {
-            width: min(710px, calc(100vw - 24px));
-            max-width: calc(100vw - 24px);
-            scrollbar-width: none;
-        }
-
-        #wordoWelcomeDialog .ww-panel {
-            padding: 18px 34px 32px;
-            border-radius: 42px;
-            overflow-x: hidden;
-            overflow-y: auto;
-            scrollbar-width: none;
-        }
-
-        #wordoWelcomeDialog::-webkit-scrollbar,
-        #wordoWelcomeDialog .ww-panel::-webkit-scrollbar {
-            display: none;
-        }
-
-        #wordoWelcomeDialog .ww-panel::before {
-            border-radius: 33px;
-        }
-
-        #wordoWelcomeDialog .ww-jewel-stage {
-            transform: scale(.85);
-            margin: -13px auto -12px;
-        }
-
-        #wordoWelcomeDialog .ww-title {
-            font-size: clamp(26px, 3.6vw, 46px);
-        }
-
-        #wordoWelcomeDialog .ww-subtitle {
-            font-size: clamp(16px, 2.2vw, 26px);
-            margin-bottom: 22px;
-        }
-
-        #wordoWelcomeDialog .ww-enter {
-            width: min(445px, 100%);
-            min-height: 60px;
-            padding: 14px 20px;
-            font-size: clamp(21px, 2.8vw, 31px);
-        }
-
-        #wordoWelcomeDialog .ww-note {
-            display: none !important;
-        }
-
-        @media (max-width: 600px) {
-            #wordoWelcomeDialog .ww-panel {
-                padding: 10px 18px 24px;
-                border-radius: 30px;
-            }
-            #wordoWelcomeDialog .ww-panel::before {
-                border-radius: 23px;
-            }
-            #wordoWelcomeDialog .ww-title {
-                font-size: clamp(24px, 7vw, 36px);
-            }
-            #wordoWelcomeDialog .ww-enter {
-                min-height: 54px;
-                font-size: clamp(19px, 5.5vw, 26px);
-            }
-        }
-
-        @media (max-height: 490px) {
-            #wordoWelcomeDialog .ww-panel {
-                padding: 8px 18px 20px;
-            }
-            #wordoWelcomeDialog .ww-jewel-stage {
-                transform: scale(.7);
-                margin: -28px auto -24px;
-            }
-            #wordoWelcomeDialog .ww-subtitle {
-                margin-bottom: 12px;
-            }
-            #wordoWelcomeDialog .ww-enter {
-                min-height: 48px;
-                padding: 10px 16px;
-            }
-        }
-    `;
 })();
 /* WORDO - Sound for a successful golden-star bubble collection */
 (function initializeWordoBubbleSound() {
@@ -5576,6 +5570,7 @@ body.wordo-background-animations-off #wordoWelcomeDialog::backdrop {
     }
     function animationAllowed(){
         return Boolean(dialog.open)&&view==="modes"&&!document.hidden&&
+          !document.body.classList.contains("wordo-mode-choice-black")&&
           !document.body.classList.contains("wordo-background-animations-off")&&
           !(motionQuery&&motionQuery.matches);
     }
@@ -5588,7 +5583,7 @@ body.wordo-background-animations-off #wordoWelcomeDialog::backdrop {
         if(!animationAllowed()){previousFrame=0;return;}
         // The extra speed is a true change to each motion clock, not a CSS
         // illusion. Acceleration and deceleration are gradual.
-        if(!previousFrame||timestamp-previousFrame>=1000/32-1){
+        if(!previousFrame || timestamp-previousFrame >= 1000/(window.matchMedia("(max-width: 767px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) and (orientation: landscape)").matches ? 16 : 32)-1){
             if(previousFrame){
                 const dt=Math.min(.10,(timestamp-previousFrame)/1000);
                 const ease=1-Math.exp(-dt*5.5);
@@ -5645,7 +5640,7 @@ body.wordo-background-animations-off #wordoWelcomeDialog::backdrop {
         if(allowOriginalPlay)return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        openChooser();
+        wordoCinemaOpen(openChooser);
     },true);
     el("wordoAdventureMode").addEventListener("click",()=>{
         closeDialog();
@@ -5846,8 +5841,8 @@ body.wordo-background-animations-off #wordoWelcomeDialog::backdrop {
 /* ==========================================================
    WORDO ADVENTURE - AUTOMATIC LEVEL SELECTION
    APPEND ONCE AT THE VERY BOTTOM OF script.js
-   New players enter Level 1. Returning players use the
-   existing level-selection popup. No other design changes.
+   All players enter the existing level-selection popup.
+   No other design changes.
 ========================================================== */
 (function initializeWordoAdventureLevelSelection(){
     "use strict";
@@ -5874,32 +5869,9 @@ body.wordo-background-animations-off #wordoWelcomeDialog::backdrop {
     oldSelectButton.setAttribute("aria-hidden","true");
     oldSelectButton.setAttribute("tabindex","-1");
 
-    function hasCompletedAdventureLevel(){
-        return Object.keys(levels).some(id=>{
-            try{
-                const saved=JSON.parse(localStorage.getItem("wordoLevel"+id));
-                return saved&&saved.completed===true;
-            }catch{
-                return false;
-            }
-        });
-    }
-
-    // Capture the Adventure click before its original Play Now handler.
-    // The test is made every time, so completing Level 1 unlocks this
-    // window immediately without a reload or extra progress flag.
+    // All players now enter the original level selector, even on a fresh save.
     adventureButton.addEventListener("click",event=>{
-        if(!hasCompletedAdventureLevel()){
-            // Retain any saved partial Level 1 answers, and let the existing
-            // Adventure transition and introduction run as before.
-            if(currentLevel!==1){
-                currentLevel=1;
-                localStorage.setItem("wordoCurrentLevel","1");
-            }
-            return;
-        }
-
-        // Returning player: close the mode dialog and run the original
+        // Close the mode dialog and run the original
         // SELECT LEVEL action instead of automatically starting a level.
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -11051,7 +11023,7 @@ function makeNaturalWorld(art,display){
         cv.width=Math.max(32,Math.round(w*detail));cv.height=Math.max(32,Math.round(h*detail));
         draw(elapsed);
     }
-    function enabled(){return !document.hidden&&!reduced.matches&&!document.body.classList.contains("wordo-background-animations-off");}
+    function enabled(){return !document.body.classList.contains("wordo-splash-active")&&!document.hidden&&!reduced.matches&&!document.body.classList.contains("wordo-background-animations-off");}
     function tick(now){
         frame=null;
         if(!enabled()){last=null;return;}
@@ -11753,7 +11725,7 @@ function makePrismArt(values){
     const mod=n=>((n%TAU)+TAU)%TAU;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame=null,last=null,elapsed=0,diameter=24,size=42;
-    const enabled=()=>!document.hidden&&!reduced.matches&&!document.body.classList.contains("wordo-background-animations-off");
+    const enabled=()=>!document.body.classList.contains("wordo-splash-active")&&!document.hidden&&!reduced.matches&&!document.body.classList.contains("wordo-background-animations-off");
 
     // Project a true inclined circular orbit. Half lies behind the
     // crystal and half in front, exactly like a ring around a planet.
@@ -15568,7 +15540,7 @@ refresh();
 
         layer.append(seam, ring);
 
-        createLightning(layer);
+        // createLightning(layer);
 
         const colors = [
 
@@ -15622,6 +15594,7 @@ refresh();
     /* PLAY THE ELECTRIC FUSION */
 
     function playElectricFusion() {
+        if (document.body.classList.contains("wordo-mode-cinema")) return;
 
         cleanupElectricFusion();
 
@@ -15789,7 +15762,7 @@ refresh();
 ========================================= */
 
 (function () {
-
+    return;
     const dialog = document.getElementById("wordoModeDialog");
 
     if (!dialog) return;
@@ -16147,7 +16120,7 @@ refresh();
 ========================================= */
 
 (function () {
-
+    return;
     if (document.getElementById("wordoRealisticElectricity")) return;
 
     const style = document.createElement("style");
@@ -16335,4 +16308,747 @@ refresh();
 
     });
 
+})();
+
+/* WORDO - CINEMATIC MODE SELECTION */
+const wordoCinemaOpen = (() => {
+    const body = document.body;
+    const dialog = document.getElementById("wordoModeDialog");
+    const style = document.createElement("style");
+    style.textContent = `
+        #wordoCinemaFade {
+            position: fixed; inset: 0; z-index: 2147483647;
+            background: #000;
+            animation: wordoFadeBlack 2s linear both;
+        }
+        @keyframes wordoFadeBlack {
+            from { opacity: 0; } to { opacity: 1; }
+        }
+        body.wordo-mode-cinema .animated-background,
+        body.wordo-mode-cinema .animated-background *,
+        body.wordo-mode-cinema #homeScreen,
+        body.wordo-mode-cinema #homeScreen *,
+        body.wordo-mode-cinema .navbar,
+        body.wordo-mode-cinema .navbar *,
+        body.wordo-mode-cinema .wordo-floating-reward-bubble {
+            animation-play-state: paused !important;
+        }
+        body.wordo-mode-cinema .animated-background { display: none !important; }
+        body.wordo-mode-cinema #wordoModeDialog[open] {
+            animation: wordoCinemaReveal .8s ease-out both !important;
+        }
+        body.wordo-mode-cinema #wordoModeDialog::backdrop {
+            background:
+                radial-gradient(ellipse at 18% 20%, #8d75de, transparent 60%),
+                radial-gradient(ellipse at 85% 85%, #528bc5, transparent 58%),
+                linear-gradient(135deg, #39336d, #24385b);
+            backdrop-filter: none !important;
+            animation: wordoCinemaReveal .8s ease-out both !important;
+        }
+        @keyframes wordoCinemaReveal {
+            from { opacity: 0; } to { opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #wordoCinemaFade,
+            body.wordo-mode-cinema #wordoModeDialog[open],
+            body.wordo-mode-cinema #wordoModeDialog::backdrop {
+                animation: none !important;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+
+    let overlay = null, wasPlaying = false, fading = null;
+    const originalHomeCheck = isHomeScreenActive;
+    isHomeScreenActive = function () {
+        return !body.classList.contains("wordo-mode-cinema") &&
+            originalHomeCheck();
+    };
+
+    function restore() {
+        if (!overlay) return;
+        if (fading !== null) cancelAnimationFrame(fading);
+        fading = null;
+        overlay.remove();
+        overlay = null;
+        body.classList.remove("wordo-mode-cinema");
+        if (originalHomeCheck()) {
+            if (floatingRewardBubble && floatingBubbleAnimationFrame === null) {
+                floatingBubbleLastFrame = 0;
+                floatingBubbleAnimationFrame =
+                    requestAnimationFrame(animateFloatingRewardBubble);
+            }
+            if (wasPlaying && musicEnabled && currentMusic.paused) {
+                currentMusic.play().catch(() => {});
+            }
+        }
+    }
+
+    dialog.addEventListener("close", restore);
+
+    return function (openChooser) {
+        if (overlay || dialog.open) return;
+        overlay = document.createElement("div");
+        overlay.id = "wordoCinemaFade";
+        overlay.setAttribute("aria-hidden", "true");
+        body.appendChild(overlay);
+
+        wasPlaying = musicEnabled && !currentMusic.paused;
+        const volume = currentMusic.volume;
+        const start = performance.now();
+
+        function fadeMusic(now) {
+            const progress = Math.max(0, Math.min(1, (now - start) / 2000));
+            if (wasPlaying) currentMusic.volume = volume * (1 - progress);
+            if (progress < 1) fading = requestAnimationFrame(fadeMusic);
+            else fading = null;
+        }
+        if (wasPlaying) fading = requestAnimationFrame(fadeMusic);
+
+        setTimeout(() => {
+            if (fading !== null) cancelAnimationFrame(fading);
+            fading = null;
+            currentMusic.pause();
+            currentMusic.volume = Number(musicVolume.value);
+            body.classList.add("wordo-mode-cinema");
+            stopFloatingBubbleMovement();
+
+            setTimeout(() => {
+                try {
+                    openChooser();
+                    if (!dialog.open) restore();
+                } catch (error) {
+                    restore();
+                    console.error(error);
+                }
+            }, 1000);
+        }, 2000);
+    };
+})();
+
+/* WORDO - SEPARATE HOME AND GAME MUSIC */
+(function () {
+    const mode = document.getElementById("wordoModeDialog");
+    const stormGame = document.getElementById("wordoStormGame");
+    const stormResults = document.getElementById("wordoStormResults");
+
+    const visible = el => el && !el.hidden &&
+        getComputedStyle(el).display !== "none";
+
+    function musicScreen() {
+        if (mode && mode.open) {
+            return visible(stormGame) || visible(stormResults)
+                ? "game" : "silent";
+        }
+        if (visible(gameScreen) || visible(playTransition)) return "game";
+        if (visible(levelSelectScreen) ||
+            document.getElementById("wordoCinemaFade")) return "silent";
+        return "home";
+    }
+
+    let loadedPlaylist = "";
+    let lastScreen = musicScreen();
+
+    playRandomMusic = function () {
+        const screen = musicScreen();
+        lastScreen = screen;
+
+        if (!musicEnabled || screen === "silent") {
+            currentMusic.pause();
+            return;
+        }
+
+        if (loadedPlaylist !== screen || currentMusic.ended ||
+            !currentMusic.src) {
+            currentMusic.pause();
+
+            if (screen === "home") {
+                currentMusic.src = "music8.mp3";
+                currentMusic.loop = true;
+            } else {
+                let index;
+                do {
+                    index = Math.floor(Math.random() * musicTracks.length);
+                } while (musicTracks.length > 1 && index === previousTrack);
+
+                previousTrack = index;
+                currentMusic.src = musicTracks[index];
+                currentMusic.loop = false;
+            }
+
+            loadedPlaylist = screen;
+            currentMusic.load();
+        }
+
+        if (currentMusic.paused) {
+            currentMusic.play().catch(() => {});
+        }
+    };
+
+    function syncMusic() {
+        if (musicScreen() !== lastScreen) playRandomMusic();
+    }
+
+    const observer = new MutationObserver(syncMusic);
+    [homeScreen, gameScreen, playTransition, levelSelectScreen,
+     mode, stormGame, stormResults].filter(Boolean).forEach(el => {
+        observer.observe(el, {
+            attributes: true,
+            attributeFilter: ["style", "hidden", "open"]
+        });
+    });
+
+    if (mode) mode.addEventListener("close", syncMusic);
+})();
+
+/* WORDO - AMETHYST LETTER BADGES + CINEMATIC MODE ENTRY */
+(function () {
+    const style = document.createElement("style");
+    style.id = "wordoCrystalModeEntryStyles";
+    style.textContent = `
+        /* Only the letter badge; preserve the row, inputs and dimensions. */
+        #alphabetGrid .letter-row .letter-badge {
+            --gem-top: #e8adff;
+            --gem-edge: #7726bb;
+            --gem-shadow: #38105f;
+            --gem-face: #8737c8;
+            --gem-base: #4a177e;
+            position: relative;
+            isolation: isolate;
+            border: 0;
+            border-radius: 0;
+            clip-path: polygon(22% 0, 78% 0, 100% 22%, 100% 78%,
+                78% 100%, 22% 100%, 0 78%, 0 22%);
+            background: conic-gradient(from 22.5deg,
+                var(--gem-top), var(--gem-edge) 22%,
+                var(--gem-shadow) 42%, var(--gem-face) 62%,
+                var(--gem-edge) 82%, var(--gem-top));
+            color: #fff;
+            font-family: 'Trebuchet MS', Arial, sans-serif;
+            font-weight: 900;
+            font-size: 20px;
+            line-height: 1;
+            text-shadow: 0 1px 2px #1a082c;
+            box-shadow: inset 0 0 0 1px #ffffff38;
+        }
+        #alphabetGrid .letter-row .letter-badge::before {
+            content: "";
+            position: absolute;
+            inset: 4px;
+            z-index: -1;
+            clip-path: polygon(16% 0, 84% 0, 100% 16%, 100% 84%,
+                84% 100%, 16% 100%, 0 84%, 0 16%);
+            background: linear-gradient(150deg,
+                var(--gem-face), var(--gem-base) 75%);
+            box-shadow: inset 0 1px 0 #ffffff35;
+            pointer-events: none;
+        }
+        #alphabetGrid .letter-row.correct .letter-badge {
+            --gem-top: #adffd0;
+            --gem-edge: #26a86b;
+            --gem-shadow: #104831;
+            --gem-face: #218c58;
+            --gem-base: #125138;
+        }
+        #alphabetGrid .letter-row.incorrect .letter-badge {
+            --gem-top: #ffb7bd;
+            --gem-edge: #d34b60;
+            --gem-shadow: #651b2e;
+            --gem-face: #bb344c;
+            --gem-base: #772036;
+        }
+        @media (max-width: 767px) {
+            #alphabetGrid .letter-row .letter-badge { font-size: 17px; }
+            #alphabetGrid .letter-row .letter-badge::before { inset: 3px; }
+        }
+
+        /* Full-screen curtain, below the native modal's top layer. */
+        #wordoModeExitCurtain {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 2147483647;
+            pointer-events: auto;
+            opacity: 1;
+        }
+        #wordoModeExitCurtain.wordo-curtain-reveal {
+            animation: wordoModeCurtainReveal .8s ease-out both;
+        }
+        @keyframes wordoModeCurtainReveal {
+            from { opacity: 1; } to { opacity: 0; }
+        }
+        @keyframes wordoModeFadeAway {
+            from { opacity: 1; } to { opacity: 0; }
+        }
+        @keyframes wordoModeFadeBack {
+            from { opacity: 0; } to { opacity: 1; }
+        }
+        body #wordoModeDialog.wordo-mode-leaving[open],
+        body #wordoModeDialog.wordo-mode-leaving::backdrop {
+            animation: wordoModeFadeAway 2s linear both !important;
+        }
+        body #wordoModeDialog.wordo-mode-arriving[open],
+        body #wordoModeDialog.wordo-mode-arriving::backdrop {
+            animation: wordoModeFadeBack .8s ease-out both !important;
+        }
+        body.wordo-mode-choice-black #wordoModeDialog * {
+            animation-play-state: paused !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            body #wordoModeDialog.wordo-mode-leaving[open],
+            body #wordoModeDialog.wordo-mode-leaving::backdrop {
+                animation: none !important;
+                opacity: 0;
+            }
+            body #wordoModeDialog.wordo-mode-arriving[open],
+            body #wordoModeDialog.wordo-mode-arriving::backdrop {
+                animation: none !important;
+                opacity: 1;
+            }
+            #wordoModeExitCurtain.wordo-curtain-reveal {
+                animation: none !important;
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+
+    const dialog = document.getElementById("wordoModeDialog");
+    const chooser = document.getElementById("wordoModeChooser");
+    if (!dialog || !chooser) return;
+
+    let busy = false, replaying = false;
+    let curtain = null;
+
+    function finish() {
+        busy = false;
+        document.body.classList.remove("wordo-mode-choice-black");
+        if (curtain) curtain.remove();
+        curtain = null;
+    }
+
+    dialog.addEventListener("click", event => {
+        if (replaying) return;
+        if (busy) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        const target = event.target instanceof Element
+            ? event.target.closest("#wordoAdventureMode, #wordoStormMode")
+            : null;
+        if (!target || chooser.hidden || !dialog.open) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        busy = true;
+
+        curtain = document.createElement("div");
+        curtain.id = "wordoModeExitCurtain";
+        curtain.setAttribute("aria-hidden", "true");
+        document.body.appendChild(curtain);
+
+        dialog.classList.remove("wordo-mode-arriving");
+        dialog.classList.add("wordo-mode-leaving");
+
+        setTimeout(() => {
+            document.body.classList.add("wordo-mode-choice-black");
+
+            setTimeout(() => {
+                if (!dialog.open) { finish(); return; }
+                replaying = true;
+                try {
+                    target.click();
+                } catch (error) {
+                    dialog.classList.remove("wordo-mode-leaving");
+                    finish();
+                    console.error("WORDO mode entry:", error);
+                    return;
+                } finally {
+                    replaying = false;
+                    document.body.classList.remove("wordo-mode-choice-black");
+                }
+
+                if (dialog.open) {
+                    // Letter Storm retains its original Ready screen.
+                    dialog.classList.remove("wordo-mode-leaving");
+                    dialog.classList.add("wordo-mode-arriving");
+                } else {
+                    // Adventure has opened its original level or selector.
+                    dialog.classList.remove("wordo-mode-leaving");
+                }
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        if (curtain) curtain.classList.add("wordo-curtain-reveal");
+                        setTimeout(finish, 850);
+                    });
+                });
+            }, 1000);
+        }, 2000);
+    }, true);
+
+    dialog.addEventListener("cancel", event => {
+        if (busy) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
+    dialog.addEventListener("close", () => {
+        dialog.classList.remove("wordo-mode-leaving", "wordo-mode-arriving");
+    });
+})();
+
+
+
+/* WORDO — permanent Master title, Adventure selector and cinematic finale. */
+(function installWordoMasterFinale(){
+    "use strict";
+    const $=id=>document.getElementById(id);
+    if($("wordoMasterFinaleStyles"))return;
+    const RECORD="wordoAdventureFinishV1", WRONG="wordoAdventureWrongAttemptsV1";
+    const PLAYTIME="wordoPlaytimeMsV1";
+    const ids=Array.from({length:20},(_,i)=>i+1);
+    const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
+    const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
+    const nonnegative=value=>Number.isFinite(Number(value))?Math.max(0,Number(value)):0;
+    const allComplete=()=>ids.every(id=>levels[id]&&read("wordoLevel"+id,{}).completed===true);
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const noMotion=()=>reduced.matches||document.body.classList.contains("wordo-background-animations-off");
+    const crown='<svg viewBox="0 0 32 25" width="27" height="22" aria-hidden="true"><path d="M3 5L10 11L16 2L22 11L29 5L26 21H6Z" fill="#efb84d" stroke="#fff1a7" stroke-width="1.2"/><path d="M7 18H25" stroke="#fff5ba"/><path d="M16 11l3 3-3 3-3-3Z" fill="#fff3bd"/></svg>';
+    const style=document.createElement("style");
+    style.id="wordoMasterFinaleStyles";
+    style.textContent=`
+#wordoMasterBadge[hidden],#wordoInLevelSelect[hidden],#wordoFinale:not([open]){display:none!important}
+#wordoMasterBadge{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px auto 16px;max-width:100%;text-align:center}
+#wordoMasterBadge .wm-pill{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:8px 18px;border:1px solid #e7b65565;border-radius:40px;background:linear-gradient(110deg,#5b371638,#c48b2829,#5b371638);box-shadow:0 0 22px #ffc44d17;color:#ffe49b;max-width:100%}
+#wordoMasterBadge strong{font-size:clamp(14px,3vw,19px);letter-spacing:1.6px;white-space:nowrap;color:#ffe49b;background:linear-gradient(110deg,#c99442 15%,#ffec93 40%,#fff9d6 50%,#ffdc7f 60%,#c99442 85%);background-size:230% 100%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:wmShimmer 5s linear infinite}
+#wordoMasterBadge small{font-size:10px;letter-spacing:1.6px;color:#e2c6ec;font-weight:700}
+#wordoInLevelSelect{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #aebeff88;background:linear-gradient(135deg,#338bac,#4c54ac);color:#fff;border-radius:24px;padding:9px 14px;font-family:inherit;font-weight:700;font-size:12px;line-height:1.25;cursor:pointer;margin:4px 5px;max-width:100%;box-shadow:0 3px 12px #163a5940;white-space:nowrap}
+#wordoInLevelSelect:focus-visible,#wordoFinale button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#wordoFinale{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:#fff;overflow:auto;overscroll-behavior:contain;z-index:2147483647;font-family:inherit}
+#wordoFinale::backdrop{background:#000}
+#wordoFinale[open]{display:flex;align-items:safe center;justify-content:center}
+#wordoFinale .wf-space{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#3e2464 0%,#1a102f 46%,#06040d 78%);animation:wfSky 1.8s .65s both}
+#wordoFinale .wf-letter{position:absolute;color:#ffdf91;opacity:0;font:700 clamp(14px,2.5vw,25px) Arial;animation:wfFloat 4s var(--delay) ease-in-out infinite;will-change:transform,opacity}
+#wordoFinale .wf-card{position:relative;width:min(600px,95vw);padding:clamp(15px,3vh,30px) 15px 20px;text-align:center;margin:auto;box-sizing:border-box}
+#wordoFinale .wf-art{position:relative;width:min(275px,66vw);aspect-ratio:1/1;margin:0 auto 2px;animation:wfReveal 1.4s 1s both}
+#wordoFinale .wf-ring{position:absolute;inset:9%;border:1px solid #fcd97d40;box-shadow:0 0 26px #e2af3730,inset 0 0 20px #e2af3719;border-radius:50%;background:radial-gradient(circle,#cd922626,transparent 58%)}
+#wordoFinale .wf-world{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:clamp(21px,5vw,30px);aspect-ratio:1;display:grid;place-items:center;border:1px solid #efcd775c;border-radius:50%;background:#281b3d;color:#ffe3a2;font-size:clamp(12px,3vw,17px);animation:wfWorld .5s var(--delay) both;text-shadow:0 0 7px #c28b56}
+#wordoFinale .wf-gem{position:absolute;inset:20%;width:60%;height:60%;filter:drop-shadow(0 0 9px #edbd6f70)}
+#wordoFinale .wf-message{animation:wfReveal 1.1s 3.3s both}
+#wordoFinale .wf-kicker{font-size:11px;letter-spacing:2px;color:#e9ba62;font-weight:700}
+#wordoFinale h2{margin:8px 0 4px;color:#ffe5a0;font-size:clamp(30px,7vw,53px);letter-spacing:1px;line-height:1.1;text-shadow:0 0 20px #ffc04766}
+#wordoFinale .wf-copy{margin:8px 0 15px;font-size:14px;color:#d9c9ee;line-height:1.5}
+#wordoFinale .wf-time{padding:10px 12px;border:1px solid #f7ce7f39;background:#261c36;border-radius:13px;margin:0 auto 10px}
+#wordoFinale .wf-time small,#wordoFinale .wf-stat small{display:block;color:#dbcae9;font-size:11px;margin-top:3px}
+#wordoFinale .wf-time strong{display:block;color:#ffdf93;font-size:clamp(20px,5vw,30px);font-variant-numeric:tabular-nums}
+#wordoFinale .wf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px auto 14px}
+#wordoFinale .wf-stat{padding:9px 3px;background:#ffffff09;border:1px solid #ffffff1a;border-radius:10px;min-width:0}
+#wordoFinale .wf-stat strong{font-size:18px;color:#ffe4a0}
+#wordoFinale .wf-note{color:#c6b7d9;font-size:11px;margin:8px 0;line-height:1.4}
+#wordoFinale .wf-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}
+#wordoFinale button{border:1px solid #f9d782a0;border-radius:30px;padding:11px 20px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;background:linear-gradient(120deg,#ffe38c,#efad45);color:#27173a}
+#wordoFinale button.wf-secondary{background:#2b2043;color:#f2e7ff;border-color:#a486c775}
+@keyframes wmShimmer{from{background-position:200% center}to{background-position:-25% center}}
+@keyframes wfSky{from{opacity:0}to{opacity:1}}
+@keyframes wfReveal{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes wfWorld{from{opacity:0;scale:.5}to{opacity:1;scale:1}}
+@keyframes wfFloat{0%,100%{opacity:0;transform:translateY(24px)}50%{opacity:.42;transform:translateY(-28px)}}
+@media(min-width:650px) and (min-height:820px){#wordoFinale .wf-card{padding:35px 20px}#wordoFinale .wf-art{width:300px}}
+@media(max-height:650px){#wordoFinale .wf-art{width:min(190px,52vw)}#wordoFinale .wf-card{padding:14px 12px}}
+@media(prefers-reduced-motion:reduce){#wordoMasterBadge *,#wordoFinale *{animation:none!important}}
+body.wordo-background-animations-off #wordoMasterBadge *,body.wordo-background-animations-off #wordoFinale *{animation:none!important}
+`;
+    document.head.appendChild(style);
+
+    const badge=document.createElement("div");
+    badge.id="wordoMasterBadge";badge.hidden=true;
+    badge.innerHTML='<div class="wm-pill"><span aria-hidden="true">✦</span>'+crown+'<strong>WORDO MASTER</strong><span aria-hidden="true">✦</span></div><small>20 / 20 LEVELS COMPLETED</small>';
+    const heading=homeScreen.querySelector("h1");
+    if(heading)heading.insertAdjacentElement("afterend",badge);
+    else homeScreen.prepend(badge);
+    function syncBadge(){badge.hidden=!allComplete();}
+
+    // Reuse the original selector, including disabled locked levels.
+    const select=document.createElement("button");
+    select.type="button";select.id="wordoInLevelSelect";select.textContent="🗺 SELECT LEVEL";
+    backButton.insertAdjacentElement("afterend",select);
+    select.addEventListener("click",()=>levelSelectButton.click());
+    function syncSelectButton(){select.hidden=gameScreen.hidden||getComputedStyle(gameScreen).display==="none";}
+    new MutationObserver(syncSelectButton).observe(gameScreen,{attributes:true,attributeFilter:["style","hidden","class"]});
+    syncSelectButton();
+
+    // Save statistics once at the moment all 20 levels are first completed.
+    const previousProgress=ids.some(id=>{
+        const s=read("wordoLevel"+id,{});
+        return s.completed||(s.correct||[]).length||(s.revealed||[]).length;
+    });
+    if(!read(WRONG,null))save(WRONG,{count:0,partial:!!previousProgress});
+    function snapshot(legacy=false){
+        document.dispatchEvent(new Event("wordo-flush-playtime"));
+        let correct=0,hints=0,perfect=0,completed=0;
+        for(const id of ids){
+            const s=read("wordoLevel"+id,{}), letters=new Set(levels[id]?.letters||[]);
+            const revealed=new Set((s.revealed||[]).filter(x=>letters.has(x)));
+            const solved=new Set((s.correct||[]).filter(x=>letters.has(x)&&!revealed.has(x)));
+            correct+=solved.size;hints+=revealed.size;
+            if(letters.size&&solved.size===letters.size&&!revealed.size)perfect++;
+            if(s.completed===true)completed++;
+        }
+        const wrong=read(WRONG,{count:0,partial:true});
+        return {completed,correct,hints,perfect,wrong:nonnegative(wrong.count),wrongPartial:!!wrong.partial,
+            time:nonnegative(localStorage.getItem(PLAYTIME)),legacy};
+    }
+    const formatTime=ms=>{
+        const ss=Math.floor(nonnegative(ms)/1000);
+        return Math.floor(ss/3600)+"h "+Math.floor(ss%3600/60)+"m "+ss%60+"s";
+    };
+    // Existing wrong counter is per check, not lifetime. Capture each submitted count.
+    // The existing listener calls the original checkAnswers, which writes the counter.
+    document.addEventListener("wordo-adventure-check",event=>{
+        const wrong=read(WRONG,{count:0,partial:true});
+        wrong.count=nonnegative(wrong.count)+nonnegative(event.detail);
+        save(WRONG,wrong);
+    });
+
+    const dialog=document.createElement("dialog");dialog.id="wordoFinale";
+    dialog.setAttribute("aria-labelledby","wordoFinaleTitle");
+    dialog.innerHTML='<div class="wf-space" aria-hidden="true"></div><div class="wf-card"><div class="wf-art" aria-hidden="true"><div class="wf-ring"></div><svg class="wf-gem" viewBox="68 1 64 64"><g id="wfGemFallback"><path d="M73 23L85 9H115L127 23L100 58Z" fill="#e1ae48" stroke="#fff0b6"/><path d="M73 23H127M85 9L90 23L100 58L110 23L115 9M90 23L100 9L110 23" fill="none" stroke="#ffe3a2"/></g><g id="wfGemLive"></g></svg></div><div class="wf-message"><div class="wf-kicker">✦ THE JOURNEY IS COMPLETE ✦</div><h2 id="wordoFinaleTitle">WORDO MASTER</h2><p class="wf-copy">Every letter was a challenge. Every word was a discovery.<br>You have conquered the World of Words.</p><div class="wf-time"><small id="wfTimeLabel">TIME TO COMPLETE</small><strong id="wfTime"></strong></div><div class="wf-stats" id="wfStats"></div><p class="wf-note" id="wfNote"></p><div class="wf-actions"><button type="button" id="wfHome">RETURN TO HOME</button><button type="button" id="wfContinue" class="wf-secondary">KEEP EXPLORING</button></div></div></div>';
+    document.body.appendChild(dialog);
+    const ring=dialog.querySelector(".wf-ring"),space=dialog.querySelector(".wf-space");
+    for(const id of ids){
+        const angle=(id-1)*Math.PI*2/20-Math.PI/2;
+        const world=document.createElement("span");world.className="wf-world";
+        world.textContent=levels[id]?.character||String(id);
+        world.style.setProperty("--x",(50+50*Math.cos(angle))+"%");
+        world.style.setProperty("--y",(50+50*Math.sin(angle))+"%");
+        world.style.setProperty("--delay",(1.25+(id-1)*.095)+"s");
+        ring.appendChild(world);
+    }
+    for(let i=0;i<18;i++){
+        const l=document.createElement("span");l.className="wf-letter";l.textContent=String.fromCharCode(65+(i*7)%26);
+        l.style.left=(5+(i*29)%90)+"%";l.style.top=(5+(i*37)%85)+"%";
+        l.style.setProperty("--delay",(.6+(i%7)*.4)+"s");space.appendChild(l);
+    }
+    const crystalGroup = $("wfGemLive");
+    const crystalFallback = $("wfGemFallback");
+    const crystalPoints = [], crystalFaces = [], crystalPaths = [];
+    let crystalFrame = null, crystalStarted = 0, crystalLast = 0;
+    let crystalActive = false;
+    const gemSides = 8, tau = Math.PI * 2;
+
+    function gemRing(radius, y, angleOffset = 0) {
+        const first = crystalPoints.length;
+        for (let i = 0; i < gemSides; i++) {
+            const a = i * tau / gemSides + angleOffset;
+            crystalPoints.push([Math.cos(a) * radius, y, Math.sin(a) * radius]);
+        }
+        return i => first + (i + gemSides) % gemSides;
+    }
+    const gemTable = gemRing(14.5, 17, Math.PI / 8);
+    const gemCrown = gemRing(25.5, 3);
+    const gemGirdle = gemRing(25.5, .2);
+    const gemPavilion = gemRing(14.3, -11.5, Math.PI / 8);
+    const gemTip = crystalPoints.push([0, -25, 0]) - 1;
+
+    function gemFace(indices, kind) {
+        const a = crystalPoints[indices[0]], b = crystalPoints[indices[1]];
+        const c = crystalPoints[indices[2]];
+        const u = b.map((v, i) => v - a[i]), v = c.map((n, i) => n - a[i]);
+        let normal = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0]
+        ];
+        const len = Math.hypot(...normal) || 1;
+        normal = normal.map(n => n / len);
+        const center = [0, 1, 2].map(j =>
+            indices.reduce((sum, i) => sum + crystalPoints[i][j], 0) / indices.length);
+        if (normal.reduce((sum, n, j) => sum + n * center[j], 0) < 0) {
+            indices = indices.slice().reverse();
+            normal = normal.map(n => -n);
+        }
+        crystalFaces.push({ indices, normal, kind, seed: crystalFaces.length });
+    }
+    gemFace(Array.from({ length: gemSides }, (_, i) => gemTable(i)), "table");
+    for (let i = 0; i < gemSides; i++) {
+        const next = i + 1;
+        gemFace([gemTable(i), gemCrown(i), gemCrown(next)], "crown");
+        gemFace([gemTable(i), gemCrown(next), gemTable(next)], "star");
+        gemFace([gemCrown(i), gemGirdle(i), gemGirdle(next), gemCrown(next)], "girdle");
+        gemFace([gemGirdle(i), gemPavilion(i), gemGirdle(next)], "pavilion");
+        gemFace([gemGirdle(next), gemPavilion(i), gemPavilion(next)], "pavilion");
+        gemFace([gemPavilion(i), gemTip, gemPavilion(next)], "point");
+    }
+
+    const clampGem = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+    const keyLight = [-.52, .66, .54], fillLight = [.75, .25, .6];
+    const halfLight = [-.27, .35, .9];
+    const gemDot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+
+    function renderCrystal(time) {
+        const yaw = time * Math.PI * 2 / 2.4 + .24;
+        const gold = clampGem((time-1.6)/1.0,0,1);
+        const tilt = .22 + Math.sin(time * 1.7) * .075;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cx = Math.cos(tilt), sx = Math.sin(tilt);
+        function rotate(p) {
+            const x = p[0]*cy + p[2]*sy;
+            const z = -p[0]*sy + p[2]*cy;
+            return [x, p[1]*cx - z*sx, p[1]*sx + z*cx];
+        }
+        const rotated = crystalPoints.map(rotate);
+        const projected = rotated.map(p => {
+            const perspective = 145 / (145 - p[2]);
+            return [100 + p[0]*perspective, 33 - p[1]*perspective];
+        });
+        const visible = [];
+        for (const face of crystalFaces) {
+            const n = rotate(face.normal);
+            if (n[2] <= .025) continue;
+            const depth = face.indices.reduce((sum, i) => sum + rotated[i][2], 0) /
+                face.indices.length;
+            const diffuse = Math.max(0, gemDot(n, keyLight));
+            const rim = Math.max(0, gemDot(n, fillLight));
+            const specular = Math.pow(Math.max(0, gemDot(n, halfLight)), 13);
+            const refraction = .5 + .5*Math.sin(face.seed*2.39 + yaw*1.35);
+            const fresnel = Math.pow(1-Math.max(0,n[2]),2);
+            let light = .12 + .49*diffuse + .18*rim + .16*refraction + .12*fresnel;
+            if (face.kind === "table") light += .15;
+            if (face.kind === "star") light += .10;
+            if (face.kind === "girdle") light += .15;
+            light = clampGem(light, 0, 1);
+            // Blue interior, cyan reflections and icy white specular flashes.
+            const white = clampGem(specular*.8 + Math.max(0,light-.79)*2.1, 0, .87);
+            const color = [
+                (13 + 36*light)*(1-gold)+(105+150*light)*gold,
+                (52 + 143*light)*(1-gold)+(61+155*light)*gold,
+                (115 + 130*light)*(1-gold)+(8+88*light)*gold
+            ].map(c => Math.round(clampGem(c*(1-white)+255*white,0,255)));
+            const d = face.indices.map((i,j) => {
+                const p = projected[i];
+                return (j ? "L" : "M") + p[0].toFixed(2) + " " + p[1].toFixed(2);
+            }).join(" ") + " Z";
+            visible.push({
+                depth, d, color: "rgb(" + color.join(",") + ")",
+                edge: "rgba(255,227,163," + (.12 + .28*diffuse + .15*specular).toFixed(2) + ")"
+            });
+        }
+        visible.sort((a,b) => a.depth-b.depth);
+        crystalPaths.forEach((path, i) => {
+            const face = visible[i];
+            if (!face) {
+                path.setAttribute("visibility", "hidden");
+                return;
+            }
+            path.setAttribute("visibility", "visible");
+            path.setAttribute("d", face.d);
+            path.setAttribute("fill", face.color);
+            path.setAttribute("stroke", face.edge);
+        });
+    }
+
+    for(let i=0;i<crystalFaces.length;i++){
+        const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+        path.setAttribute("stroke-width",".38");path.setAttribute("stroke-linejoin","round");
+        crystalGroup.appendChild(path);crystalPaths.push(path);
+    }
+    renderCrystal(3);crystalFallback.setAttribute("visibility","hidden");
+    let audioWasPlaying=false,soundTimer=null,openedForTest=false,previousFocus=null;
+    function stopCrystal(){
+        crystalActive=false;
+        if(crystalFrame!==null)cancelAnimationFrame(crystalFrame);
+        crystalFrame=null;
+    }
+    function startCrystal(){
+        stopCrystal();
+        renderCrystal(noMotion()?3:0);
+        if(noMotion())return;
+        crystalActive=true;crystalStarted=performance.now();crystalLast=-Infinity;
+        function tick(now){
+            crystalFrame=null;
+            if(!crystalActive||!dialog.open)return;
+            if(noMotion()){renderCrystal(3);stopCrystal();return;}
+            if(!document.hidden&&now-crystalLast>=1000/24-1){
+                renderCrystal((now-crystalStarted)/1000);crystalLast=now;
+            }
+            crystalFrame=requestAnimationFrame(tick);
+        }
+        crystalFrame=requestAnimationFrame(tick);
+    }
+    function openFinale(record,test=false){
+        if(dialog.open)return;
+        openedForTest=test;
+        previousFocus=document.activeElement;
+        $("wfTimeLabel").textContent=record.legacy?"RECORDED PLAYTIME (ESTIMATE)":"TIME TO COMPLETE · TOTAL PLAYTIME";
+        $("wfTime").textContent=formatTime(record.time);
+        const stats=$("wfStats");stats.replaceChildren();
+        const values=[
+            ["Levels completed",record.completed+"/20"],["Correct words",record.correct],
+            ["Perfect levels",record.perfect],["Hints used",record.hints],
+            [record.wrongPartial?"Wrong attempts tracked*":"Wrong attempts",record.wrong]
+        ];
+        for(const [label,value] of values){
+            const item=document.createElement("div");item.className="wf-stat";
+            const strong=document.createElement("strong");strong.textContent=value;
+            const small=document.createElement("small");small.textContent=label;
+            item.append(strong,small);stats.appendChild(item);
+        }
+        $("wfNote").textContent=(record.legacy?"Original completion time was not recorded. ":"")+(record.wrongPartial?"*Wrong attempts counted since this update. ":"")+(test?"Preview only — progress and rewards unchanged.":"Your next adventure awaits.");
+        $("wfHome").hidden=test;
+        $("wfContinue").textContent=test?"CLOSE PREVIEW":"KEEP EXPLORING";
+        audioWasPlaying=musicEnabled&&!currentMusic.paused;
+        currentMusic.pause();
+        hideFloatingRewardBubble();
+        if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+        startCrystal();
+        soundTimer=setTimeout(()=>{if(dialog.open)playSound(resultsSound);},noMotion()?0:3000);
+    }
+    function closeFinale(home=false){
+        if(!dialog.open)return;
+        stopCrystal();clearTimeout(soundTimer);
+        if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");
+        if(!openedForTest){
+            levelCompleteScreen.style.display="none";
+            if(home)goHome();
+        }
+        if(audioWasPlaying&&musicEnabled)playRandomMusic();
+        if(previousFocus?.isConnected&&!home)previousFocus.focus();
+        if(isHomeScreenActive())scheduleFloatingRewardBubble(1800);
+    }
+    $("wfHome").addEventListener("click",()=>closeFinale(true));
+    $("wfContinue").addEventListener("click",()=>closeFinale(false));
+    dialog.addEventListener("cancel",event=>{event.preventDefault();closeFinale(false);});
+    // Hide the title on incomplete progress, including resets. Existing completed saves
+    // receive the title immediately but do not get a fabricated historic time.
+    syncBadge();
+    if(allComplete()&&!read(RECORD,null))save(RECORD,snapshot(true));
+    const priorComplete=completeLevel;
+    completeLevel=function(){
+        const wasComplete=allComplete();
+        const result=priorComplete.apply(this,arguments);
+        if(!wasComplete&&allComplete()){
+            const record=snapshot(false);save(RECORD,record);syncBadge();
+            // The victory dialog adds no rewards; ordinary level rewards are untouched.
+            openFinale(record);
+        }else syncBadge();
+        return result;
+    };
+    window.addEventListener("storage",event=>{
+        if(!event.key||/^wordoLevel\d+$/.test(event.key)||event.key===RECORD)syncBadge();
+    });
+    const reset=$("wordoResetYes"),confirm=$("wordoResetConfirm");
+    if(reset&&confirm)reset.addEventListener("click",()=>{
+        if(reset.disabled||confirm.hidden)return;
+        localStorage.removeItem(RECORD);localStorage.removeItem(WRONG);
+    },true);
+    // Read-only preview: no completions, diamonds, records or achievement grants.
+    window.testWordoEnding=function(){
+        if(dialog.open)return;
+        if($("wordoUniverseSplash")||$("wordoModeDialog")?.open)return console.info("Close the introduction or mode chooser before testing the ending.");
+        const record=read(RECORD,null)||snapshot(true);
+        openFinale(record,true);
+    };
 })();

@@ -2,6 +2,27 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <style>
+    html.wordo-splash-active,
+    html.wordo-splash-active body {
+        background: #000 !important;
+    }
+
+    html.wordo-splash-active body > :not(#wordoUniverseSplash) {
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+</style>
+
+<script>
+    document.documentElement.classList.add("wordo-splash-active");
+
+    setTimeout(function () {
+        if (!document.getElementById("wordoUniverseSplash")) {
+            document.documentElement.classList.remove("wordo-splash-active");
+        }
+    }, 20000);
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#351078">

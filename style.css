@@ -3531,3 +3531,46 @@ body.level-six #wordoSpaceWorld
     }
 
 }
+
+/* WORDO - MOBILE PERFORMANCE V2 */
+
+@media (max-width: 767px) and (pointer: coarse),
+       (max-height: 500px) and (pointer: coarse) and (orientation: landscape) {
+
+    #wordoAchievementsRarityDialog[open] {
+        animation: none !important;
+    }
+
+    #wordoAchievementParticles {
+        display: none !important;
+    }
+
+    #wordoAchievementsRarityDialog .war-card {
+        box-shadow: none !important;
+    }
+
+    #wordoAchievementsRarityDialog .war-emblem {
+        filter: none !important;
+        text-shadow: none !important;
+    }
+
+    #wordoAchievementsRarityDialog .war-list {
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        scroll-behavior: auto !important;
+    }
+
+    #wordoAchievementsRarityDialog .war-claim {
+        animation: none !important;
+    }
+
+    body:has(#wordoAchievementsRarityDialog[open])
+    .animated-background *,
+
+    body:has(#wordoModeDialog[open])
+    .animated-background * {
+        animation-play-state: paused !important;
+    }
+
+}
