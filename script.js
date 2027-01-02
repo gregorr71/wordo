@@ -568,6 +568,7 @@ if(wordoPhoneMedium && document.body){
         }
         document.addEventListener("click", retryMusic, true);
         homeMusic();
+        document.dispatchEvent(new Event("wordo-intro-finished"));
     }
     function begin() {
         if (!gateReady || begun || done) return;
@@ -686,11 +687,6 @@ if (!startingBonusClaimed) {
     diamonds = 0;
 }
 
-// One-time local shop testing balance: NEVER granted on a deployed site.
-if(location.protocol==="file:"&&localStorage.getItem("wordoLocalShopTestBalanceV1")!=="yes"){
-    diamonds=Math.max(diamonds,10000);
-    localStorage.setItem("wordoLocalShopTestBalanceV1","yes");
-}
 localStorage.setItem("wordoDiamonds", String(diamonds));
 
 
@@ -1633,45 +1629,44 @@ function goHome() {
    17. CELEBRATION PARTICLES
 ========================================= */
 
+let wordoVictoryCleanup=0;
 function createCelebration() {
-
-    const container =
-        document.getElementById("celebrationParticles");
-
-    container.innerHTML = "";
-
-    for (let i = 0; i < (wordoPhoneMedium?18:75); i++) {
-
-        const particle = document.createElement("div");
-
-        particle.className = "confetti-piece";
-
-        particle.style.left = Math.random() * 100 + "%";
-        particle.style.animationDelay = Math.random() * 2 + "s";
-
-        const colors = [
-            "#ffe66d",
-            "#ff59c7",
-            "#45e8ff",
-            "#ffffff",
-            "#8d40ff",
-            "#67ffb1"
-        ];
-
-        particle.style.background =
-            colors[Math.floor(Math.random() * colors.length)];
-
-        particle.style.transform =
-            `rotate(${Math.random() * 360}deg)`;
-
-        container.appendChild(particle);
+    const container=document.getElementById("celebrationParticles");
+    if(!container)return;
+    clearTimeout(wordoVictoryCleanup);
+    container.replaceChildren();
+    container.setAttribute("aria-hidden","true");
+    if(document.body.classList.contains("wordo-background-animations-off")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const palette=["#ffe8a6","#b98bff","#75e5ff","#f8b5ff","#ffffff"];
+    const letters="WORDOABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const burstCount=wordoPhoneMedium?12:28,ambientCount=wordoPhoneMedium?7:15;
+    for(let i=0;i<burstCount;i++){
+        const p=document.createElement("span"),a=(i/burstCount)*Math.PI*2;
+        p.className="pc-victory-letter pc-victory-burst";p.textContent=letters[(i*7)%letters.length];
+        p.style.setProperty("--dx",Math.round(Math.cos(a)*innerWidth*(.36+i%4*.04))+"px");
+        p.style.setProperty("--dy",Math.round(Math.sin(a)*innerHeight*(.34+i%3*.06))+"px");
+        p.style.setProperty("--rot",(i%2?-1:1)*(18+i%4*11)+"deg");
+        p.style.setProperty("--pc-letter-color",palette[i%palette.length]);container.appendChild(p);
     }
-
-    setTimeout(() => {
-        container.innerHTML = "";
-    }, 5000);
+    wordoVictoryCleanup=setTimeout(()=>{
+        container.querySelectorAll(".pc-victory-burst").forEach(p=>p.remove());
+        if(levelCompleteScreen.style.display!=="flex")return;
+        for(let i=0;i<ambientCount;i++){
+            const p=document.createElement("span");p.className="pc-victory-letter pc-victory-float";
+            p.textContent=letters[(i*11)%letters.length];
+            p.style.setProperty("--x",(i*37%100)+"%");
+            p.style.setProperty("--dur",(16+i%7)+"s");
+            p.style.setProperty("--delay",-(i*2.35%16)+"s");
+            p.style.setProperty("--pc-letter-color",palette[i%palette.length]);container.appendChild(p);
+        }
+    },2000);
 }
-
+new MutationObserver(()=>{
+    if(levelCompleteScreen.style.display==="none"){
+        clearTimeout(wordoVictoryCleanup);
+        document.getElementById("celebrationParticles")?.replaceChildren();
+    }
+}).observe(levelCompleteScreen,{attributes:true,attributeFilter:["style"]});
 
 /* =========================================
    18. DIAMOND ANIMATION
@@ -1682,9 +1677,10 @@ function showDiamondEffect(amount) {
     if(!Number.isFinite(amount)||amount<=0)return;
     const expedition=document.getElementById("wordoExpeditionDialog");
     const host=expedition?.open?expedition:([...document.querySelectorAll("dialog[open]")].at(-1)||document.body);
-    const candidates=expedition?.open?[document.getElementById("wdxBalance")]:[document.getElementById("gameDiamonds"),document.getElementById("diamonds")];
+    const battle=document.getElementById("wordoBattleDialog");
+    const candidates=expedition?.open?[document.getElementById("diamonds")]:battle?.open?[document.getElementById("wbBalance")]:[document.getElementById("gameDiamonds"),document.getElementById("diamonds")];
     const target=candidates.find(el=>el&&el.getBoundingClientRect().width&&el.getBoundingClientRect().height);
-    const sync=()=>{updateDiamondDisplay();const balance=document.getElementById("wdxBalance");if(balance)balance.textContent="💎 "+diamonds;};
+    const sync=()=>{updateDiamondDisplay();const balance=document.getElementById("wdxBalance");if(balance)balance.textContent="💎 "+diamonds;const wb=document.getElementById("wbBalance");if(wb)wb.textContent="💎 "+diamonds;};
     if(!target||matchMedia("(prefers-reduced-motion: reduce)").matches){sync();return;}
     const r=target.getBoundingClientRect(),x=innerWidth/2,y=innerHeight*.56;
     const el=document.createElement("span");el.textContent="+"+amount+" 💎";
@@ -2013,7 +2009,8 @@ function hideFloatingRewardBubble() {
 }
 
 function isHomeScreenActive() {
-    if(document.getElementById("wordoExpeditionDialog")?.open||document.getElementById("wordoJourneyDialog")?.open)return false;
+    if(document.getElementById("wordoNicknameDialog")?.open)return false;
+    if(document.getElementById("wordoBattleDialog")?.open||document.getElementById("wordoExpeditionDialog")?.open||document.getElementById("wordoJourneyDialog")?.open)return false;
     if (document.body.classList.contains("wordo-splash-active")) return false;
     const levelSelect = document.getElementById("levelSelectScreen");
     const popup = document.getElementById("homePopup");
@@ -2663,7 +2660,7 @@ initializeLoginRewards();
             </button>
             <div id="wordoResetConfirm" class="wordo-settings-confirm" hidden>
                 <h3>Reset all game progress?</h3>
-                <p>This will reset all game modes, achievements, records, shop purchases, rewards and statistics. You will start again with 60 diamonds. Audio and graphics preferences will be kept.</p>
+                <p>This will reset all game modes, achievements, records, shop purchases, rewards and statistics. You will start again with 10,000 diamonds. Audio and graphics preferences will be kept.</p>
                 <div class="wordo-settings-confirm-actions">
                     <button type="button" id="wordoResetCancel">CANCEL</button>
                     <button type="button" id="wordoResetYes">YES, RESET</button>
@@ -2969,9 +2966,9 @@ initializeLoginRewards();
             playtimeKey
         ].forEach(key => localStorage.removeItem(key));
 
-        // Global reset: remove all WORDO progress, retaining preferences and the local test guard.
+        // Global reset: remove all WORDO progress, retaining preferences.
         for (const key of Object.keys(localStorage)) {
-            if (/^wordo/i.test(key) && !["wordoSettingsV1", "wordoLocalShopTestBalanceV1"].includes(key)) localStorage.removeItem(key);
+            if (/^wordo/i.test(key) && key !== "wordoSettingsV1") localStorage.removeItem(key);
         }
         localStorage.setItem("wordoDiamonds", "60");
         localStorage.setItem("wordoStartingBonusClaimed", "yes");
@@ -3198,7 +3195,10 @@ levels[2].answers.T.push("taiwan");
     overlay.id = "wordoLuckyWheelOverlay";
     overlay.hidden = true;
     overlay.innerHTML = `<section class="wl-panel" role="dialog" aria-modal="true" aria-labelledby="wordoLuckyTitle" aria-describedby="wordoLuckySubtitle">
-        <button type="button" class="wl-close" aria-label="Close Lucky Wheel">×</button>
+        <div class="wl-page-header">
+          <button type="button" class="wl-close" aria-label="Back to home">← <span>BACK</span></button>
+          <span id="wordoWheelBalance" class="wl-balance" aria-label="Diamond balance">💎 <b>0</b></span>
+        </div>
         <h2 class="wl-title" id="wordoLuckyTitle">✦ LUCKY WHEEL ✦</h2>
         <p class="wl-subtitle" id="wordoLuckySubtitle">One free spin every 72 hours</p>
         <div class="wl-stage" aria-hidden="true"><div class="wl-rim"></div><div class="wl-disc">${labels(33, false)}</div>${bulbs()}<div class="wl-hub">💎</div><div class="wl-pointer"></div></div>
@@ -3229,11 +3229,23 @@ levels[2].answers.T.push("taiwan");
         const saved = readSpin();
         const left = timeLeft(saved);
         const ready = left === 0 && !spinning;
-        launcher.hidden = !visible("homeScreen") || visible("gameScreen") ||
-            visible("levelSelectScreen") || visible("playTransition") || visible("homePopup") ||
-            visible("loginRewardsOverlay") || visible("wordoSettingsOverlay") || !overlay.hidden;
+        launcher.hidden = true;
+        const railWheel = document.querySelector('#wordoHubRail [data-wh-open="wheel"]');
+        if (railWheel) {
+            const bonusReady = document.getElementById("wordoBonusWheelBadge")?.hidden === false;
+            railWheel.dataset.wheelAvailable = String(ready || bonusReady);
+            const tip = railWheel.querySelector(".wh-tip");
+            if (tip) tip.textContent = bonusReady ? "Lucky Wheel · Bonus spin" : ready ? "Lucky Wheel · Free spin ready" : "Lucky Wheel";
+            railWheel.setAttribute("aria-expanded", String(!overlay.hidden));
+        }
         launcher.dataset.ready = String(ready);
         launcherCaption.textContent = ready ? "FREE SPIN!" : "LUCKY WHEEL";
+        const balanceLabel=overlay.querySelector(".wl-balance b");
+        const balance=Number(localStorage.getItem("wordoDiamonds"));
+        if(balanceLabel && Number.isFinite(balance)) {
+            const amount=balance.toLocaleString("en-US");
+            if(balanceLabel.textContent!==amount)balanceLabel.textContent=amount;
+        }
         spinButton.disabled = !ready;
         closeButton.disabled = spinning;
         spinButton.textContent = spinning ? "SPINNING…" : ready ? "SPIN FOR FREE" : "NEXT FREE SPIN";
@@ -3242,8 +3254,76 @@ levels[2].answers.T.push("taiwan");
         timer.textContent = spinning ? "The wheel is choosing your reward…" : ready ? "No diamonds required." : `Available again in ${countdown(left)}`;
     }
 
+    let wheelTransition = false;
+    let wheelInert = [];
+    const delayWheel = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const railWheelButton = () => document.querySelector('#wordoHubRail [data-wh-open="wheel"]');
+
+    function lockWheelBackground(cover) {
+        wheelInert = [];
+        for (const element of document.body.children) {
+            if (element === overlay || element === cover || element.inert ||
+                ["SCRIPT", "STYLE", "LINK"].includes(element.tagName)) continue;
+            element.inert = true;
+            wheelInert.push(element);
+        }
+    }
+    function unlockWheelBackground() {
+        for (const element of wheelInert) element.inert = false;
+        wheelInert = [];
+    }
+    function restoreWheelFocus() {
+        const rail = document.getElementById("wordoHubRail");
+        const target = rail && window.matchMedia("(max-width:900px)").matches &&
+            !rail.classList.contains("wh-expanded") ? rail.querySelector(".wh-toggle") :
+            previousFocus?.isConnected ? previousFocus : railWheelButton();
+        target?.focus({preventScroll:true});
+    }
+    async function wheelCinema(opening, action) {
+        if (wheelTransition) return;
+        wheelTransition = true;
+        const cover = document.createElement("div");
+        cover.id = "wordoWheelBlack";
+        cover.setAttribute("aria-hidden", "true");
+        document.body.appendChild(cover);
+        if (opening) lockWheelBackground(cover);
+        overlay.inert = true;
+        document.body.classList.add("wordo-wheel-transition");
+        const animate = !reducedMotion();
+        try {
+            void cover.offsetWidth;
+            cover.classList.add("wl-black");
+            if (animate) await delayWheel(1500);
+            document.body.classList.toggle("wordo-wheel-page-active", opening);
+            action();
+            if (animate) await delayWheel(1000);
+            cover.classList.remove("wl-black");
+            if (animate) await delayWheel(1500);
+        } finally {
+            cover.remove();
+            overlay.inert = false;
+            document.body.classList.remove("wordo-wheel-transition");
+            wheelTransition = false;
+            if (opening) {
+                (spinButton.disabled ? closeButton : spinButton).focus({preventScroll:true});
+            } else {
+                unlockWheelBackground();
+                restoreWheelFocus();
+            }
+        }
+    }
+
     function openWheel() {
-        previousFocus = document.activeElement;
+        if (wheelTransition) return;
+        // The achievement bonus handler also dispatches a launcher click to
+        // synchronize the original wheel angle. Do not replay entry in that case.
+        if (!overlay.hidden) { openWheelNow(); return; }
+        if (document.querySelector("dialog[open]") || document.getElementById("wordoDailyBlack")) return;
+        previousFocus = railWheelButton() || document.activeElement;
+        wheelCinema(true, openWheelNow);
+    }
+
+    function openWheelNow() {
         resultText = "";
         panel.classList.remove("wl-won");
         const saved = readSpin();
@@ -3254,16 +3334,19 @@ levels[2].answers.T.push("taiwan");
         overlay.hidden = false;
         launcher.setAttribute("aria-expanded", "true");
         render();
-        (spinButton.disabled ? closeButton : spinButton).focus();
+        if (!wheelTransition) (spinButton.disabled ? closeButton : spinButton).focus();
     }
 
     function closeWheel() {
-        if (spinning) return;
+        if (spinning || wheelTransition || overlay.hidden ||
+            panel.classList.contains("wa-bonus-spinning") || panel.classList.contains("wl-spinning")) return;
+        wheelCinema(false, closeWheelNow);
+    }
+    function closeWheelNow() {
         overlay.hidden = true;
         launcher.setAttribute("aria-expanded", "false");
         fx.replaceChildren();
         render();
-        if (previousFocus && previousFocus.isConnected) previousFocus.focus();
     }
 
     // Reserve the cooldown AND credit the diamonds before any animation begins.
@@ -3325,7 +3408,7 @@ levels[2].answers.T.push("taiwan");
     }
 
     async function spin() {
-        if (spinning || timeLeft() > 0) return;
+        if (spinning || wheelTransition || overlay.hidden || timeLeft() > 0) return;
         spinning = true;
         resultText = "";
         panel.classList.remove("wl-won");
@@ -3390,8 +3473,8 @@ levels[2].answers.T.push("taiwan");
     launcher.addEventListener("click", openWheel);
     spinButton.addEventListener("click", spin);
     closeButton.addEventListener("click", closeWheel);
-    overlay.addEventListener("click", event => { if (event.target === overlay) closeWheel(); });
     document.addEventListener("keydown", event => {
+        if (wheelTransition) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (overlay.hidden) return;
         if (event.key === "Escape") { event.preventDefault(); closeWheel(); }
         if (event.key === "Tab") {
@@ -6660,7 +6743,7 @@ body.wordo-background-animations-off #wordoAchievementsDialog .wa-crest::before 
         {title:"LETTER STORM", glyph:"ϟ", items:[
             ["storm-rookie","Storm Rookie","Score 5 correct answers in one round.","storm",5,"ϟ"],
             ["storm-chaser","Storm Chaser","Score 10 correct answers in one round.","storm",10,"ϟ"],
-            ["storm-master","Storm Master","Score 20 correct answers in one round.","storm",20,"ϟ"]
+            ["storm-master","Storm Master","Score 15 correct answers in one round.","storm",15,"ϟ"]
         ]}
     ];
     const all = groups.flatMap(group => group.items);
@@ -7218,8 +7301,8 @@ body.wordo-background-animations-off #wordoAchievementsDialog .wa-crest::before 
         {title:"LETTER STORM", glyph:"ϟ", items:[
             ["storm-rookie","Storm Rookie","Score 5 correct answers in one round.","storm",5,"ϟ",5],
             ["storm-chaser","Storm Chaser","Score 10 correct answers in one round.","storm",10,"ϟ",15],
-            ["storm-master","Storm Master","Score 20 correct answers in one round.","storm",20,"ϟ",40],
-            ["storm-legend","Storm Legend","Score 30 correct answers in one round.","storm",30,"ϟ",100]
+            ["storm-master","Storm Master","Score 15 correct answers in one round.","storm",15,"ϟ",40],
+            ["storm-legend","Storm Legend","Score 20 correct answers in one round.","storm",20,"ϟ",100]
         ]},
         {title:"PLAYTIME", glyph:"◷", items:[
             ["time-30m","The Adventure Begins","Play for 30 minutes.","time",30*MINUTE,"◷",10],
@@ -11684,7 +11767,7 @@ function makePrismArt(values){
     function celebrationStart(index,amount,angle,now){
         if(motionOff()||document.hidden)return;
         endCelebration();
-        const rect=stage.getBoundingClientRect(),counter=document.getElementById("diamondDisplay")||document.getElementById("diamonds");
+        const rect=stage.getBoundingClientRect(),counter=document.getElementById("wordoWheelBalance")||document.getElementById("diamondDisplay")||document.getElementById("diamonds");
         if(rect.width<=0||rect.height<=0||!counter)return;
         const dst=counter.getBoundingClientRect();
         const rad=(-90+index*45+angle)*Math.PI/180;
@@ -14242,8 +14325,8 @@ const items=[
 ["triple-perfect","Master of Words","Solve all letters of three levels without hints.","perfect",3,"✧",60,"epic"],
 ["storm-rookie","Storm Rookie","Score 5 correct answers in one round.","storm",5,"ϟ",5,"common"],
 ["storm-chaser","Storm Chaser","Score 10 correct answers in one round.","storm",10,"ϟ",15,"common"],
-["storm-master","Storm Master","Score 20 correct answers in one round.","storm",20,"ϟ",40,"rare"],
-["storm-legend","Storm Legend","Score 30 correct answers in one round.","storm",30,"ϟ",100,"legendary"],
+["storm-master","Storm Master","Score 15 correct answers in one round.","storm",15,"ϟ",40,"rare"],
+["storm-legend","Storm Legend","Score 20 correct answers in one round.","storm",20,"ϟ",100,"legendary"],
 ["time-30m","The Adventure Begins","Play for 30 minutes.","time",30*MIN,"◷",10,"common"],
 ["time-2h","Dedicated Explorer","Play for two hours.","time",2*HOUR,"◷",25,"common"],
 ["time-6h","Timeless Adventurer","Play for six hours.","time",6*HOUR,"◷",50,"rare"],
@@ -14278,7 +14361,10 @@ const items=[
     ["exp-half","Halfway Through the Wilds","Complete 5 Expedition levels.","expLevels",5,"Ⅴ",20,"rare"],
     ["exp-unstoppable","Unstoppable Explorer","Complete 3 Expedition levels without wrong answers.","expClean",3,"✦",30,"rare"],
     ["exp-speed","Speed Explorer","Complete Expedition within 30 minutes.","expSpeed",1,"◷",40,"epic"],
-    ["exp-perfect","The Perfect Expedition","Complete all 10 Expedition levels without wrong answers.","expPerfect",1,"♛",100,"legendary"]
+    ["exp-perfect","The Perfect Expedition","Complete all 10 Expedition levels without wrong answers.","expPerfect",1,"♛",100,"legendary"],
+    ["battle-first","First Duel","Win your first WORDO Battle.","battleWins",1,"⚔",15,"common"],
+    ["battle-veteran","Arena Veteran","Win 10 WORDO Battles.","battleWins",10,"⚔",50,"epic"],
+    ["battle-legend","Legendary Challenger","Defeat the Legendary AI opponent.","battleLegend",1,"♛",100,"legendary"]
 ];
 function stats(){
     const t=syncHistory(),v={...t,words:0,levels:0,perfect:0,stars:0,time:num(localStorage.getItem("wordoPlaytimeMsV1")),
@@ -14300,6 +14386,7 @@ function stats(){
     const expedition=read("wordoExpeditionV1",{}), history=read("wordoExpeditionAchievementV1",{});
     v.expLevels=Math.max(num(history.levels),Array.isArray(expedition.cleared)?new Set(expedition.cleared).size:0);
     v.expClean=num(history.clean);v.expSpeed=Number(!!history.speed);v.expPerfect=Number(!!history.perfect);
+    const battle=read("wordoBattleStatsV1",{});v.battleWins=num(battle.wins);v.battleLegend=num(battle.winsByDifficulty?.[4]);
     return v;
 }
 
@@ -15284,6 +15371,9 @@ refresh();
             const name = title.textContent.trim();
 
             const expeditionIcons={
+ "battle-first":`<path d="M5 5 L20 18 L38 38 L35 42 L11 22 Z" fill="#d6e8fa" stroke="#ffe0a2" stroke-width="2"/><path d="M43 5 L28 18 L10 38 L13 42 L37 22 Z" fill="#f3bf72" stroke="#fff1ce" stroke-width="2"/><path d="M7 29L19 41M29 41L41 29" stroke="#e9a43c" stroke-width="4"/><circle cx="24" cy="24" r="6" fill="#e84633" stroke="#ffda91"/>`,
+ "battle-veteran":`<path d="M24 3L43 12V28Q41 40 24 46Q7 40 5 28V12Z" fill="#8b294c" stroke="#ffd28d" stroke-width="2"/><path d="M11 13L38 39M37 13L10 39M11 30L20 39M28 39L37 30" stroke="#ffdf95" stroke-width="3"/><path d="M24 12L30 24L24 36L18 24Z" fill="#ff7548" stroke="#fff0b0"/>`,
+ "battle-legend":`<path d="M3 14L13 22L24 3L35 22L45 14L38 39H10Z" fill="#f6af3b" stroke="#ffefb3" stroke-width="2"/><path d="M24 13L32 27L24 37L16 27Z" fill="#e72844" stroke="#fff0b0" stroke-width="2"/><path d="M10 43H38" stroke="#ffd67b" stroke-width="3"/>`,
  "exp-first":`<path d="M5 42 Q35 33 15 23 T34 6" fill="none" stroke="#9eeaff" stroke-width="6"/><path d="M34 4 V23 M34 5 L45 10 L34 15" fill="#ffd66b" stroke="#fff0b0" stroke-width="2"/><circle cx="7" cy="41" r="4" fill="#ffd66b"/>`,
  "exp-half":`<path d="M3 42 L15 14 L25 31 L36 9 L46 42Z" fill="#428c76" stroke="#b6f5ce"/><path d="M15 14 L10 26 L20 26Z M36 9 L29 23 L42 23Z" fill="#e2fff4"/><path d="M7 43 Q38 34 22 29 T36 16" fill="none" stroke="#ffd66b" stroke-width="3"/>`,
  "exp-unstoppable":`<path d="M24 3 L41 10 V26 Q39 38 24 45 Q9 38 7 26 V10Z" fill="#7950bc" stroke="#ffe49a" stroke-width="2"/><path d="M26 8 L14 27 H24 L20 40 L35 20 H25Z" fill="#ffd66b" stroke="#fff5cf"/>`,
@@ -16693,6 +16783,8 @@ const wordoCinemaOpen = (() => {
     function musicScreen() {
         if (document.getElementById("wordoUniverseSplash") ||
             document.getElementById("wordoFinale")?.open) return "silent";
+        const battle=document.getElementById("wordoBattleDialog");
+        if(battle?.open)return battle.dataset.view==="ready"?"silent":"game";
         const expedition=document.getElementById("wordoExpeditionDialog");
         if(expedition?.open)return expedition.classList.contains("wdx-map-view")?(expedition.classList.contains("wdx-music-leaving")?"expedition-exit":"expedition"):"game";
         if (document.getElementById("wordoHubDialog")?.open &&
@@ -16975,10 +17067,10 @@ const wordoCinemaOpen = (() => {
             return;
         }
         const target = event.target instanceof Element
-            ? event.target.closest("#wordoAdventureMode, #wordoStormMode, #wordoExpeditionMode")
+            ? event.target.closest("#wordoAdventureMode, #wordoStormMode, #wordoExpeditionMode, #wordoBattleMode")
             : null;
         if (!target || chooser.hidden || !dialog.open) return;
-        if (target.id !== "wordoStormMode" && typeof window.wordoOpenModeChoice === "function" && !window.wordoConfirmedModeChoice) {
+        if (!["wordoStormMode","wordoBattleMode"].includes(target.id) && typeof window.wordoOpenModeChoice === "function" && !window.wordoConfirmedModeChoice) {
             event.preventDefault();event.stopImmediatePropagation();
             try { playSound(buttonClickSound); } catch {}
             window.wordoOpenModeChoice(target);
@@ -17916,6 +18008,22 @@ body.wordo-phone-medium.wordo-background-animations-off #wordoAchievementsRarity
  window.wordoAnswerBankSummary=Object.fromEntries(Object.entries(levels).map(([id,l])=>[id,{topic:l.topic,answers:new Set(Object.values(l.answers).flat().map(normalize)).size}]));
 })();
 
+
+/* WORDO English vocabulary expansion — additive, before shared mode pools. */
+(function(){
+ const additions = {"1": ["aardwolf", "addax", "anoa", "argali", "babirusa", "binturong", "bontebok", "bushbuck", "caracal", "cavy", "chevrotain", "civet", "coati", "colugo", "dik-dik", "dingo", "dormouse", "duiker", "echidna", "fennec", "fossa", "galago", "gerenuk", "goral", "grison", "guanaco", "hyrax", "ibex", "jerboa", "kinkajou", "klipspringer", "kob", "kudu", "lechwe", "loris", "mara", "markhor", "muntjac", "nilgai", "numbat", "nyala", "okapi", "oryx", "paca", "pangolin", "peccary", "pika", "potoroo", "quokka", "quoll", "saiga", "saki", "serow", "serval", "siamang", "solenodon", "springbok", "takin", "tamandua", "tarsier", "tayra", "tenrec", "tuatara", "vicuna", "viscacha", "wallaroo", "wombat", "zorilla"], "2": ["Czech Republic", "Czechia", "Eswatini", "Swaziland", "East Timor", "Timor-Leste", "Cape Verde", "Cabo Verde", "Ivory Coast", "Côte d’Ivoire", "Türkiye", "Turkey", "Vatican City", "Holy See", "North Macedonia", "Myanmar", "Burma", "Brunei Darussalam", "United States", "United Kingdom", "South Korea", "North Korea", "Republic of the Congo", "Democratic Republic of the Congo"], "3": ["Acropolis Museum", "Aachen Cathedral", "Bamberg Cathedral", "Basilica of Saint Francis of Assisi", "Blenheim Palace", "Burg Eltz", "Casa Batlló", "Château de Chambord", "Château de Chenonceau", "Cliffs of Moher", "Durham Cathedral", "Edinburgh Castle", "Fountains Abbey", "Giant’s Causeway", "Himeji Castle", "Itsukushima Shrine", "Kiyomizu-dera", "Kronborg Castle", "Leaning Tower of Pisa", "Mont Saint-Michel", "Neuschwanstein Castle", "Osaka Castle", "Pont du Gard", "Rila Monastery", "Royal Alcázar of Seville", "Sainte-Chapelle", "Sagrada Familia", "Tower of London", "Uffizi Gallery", "Wartburg Castle", "York Minster"], "4": ["arm wrestling", "artistic gymnastics", "Australian rules football", "beach wrestling", "bicycle trials", "bobsleigh", "calisthenics", "canoe sprint", "chess boxing", "cross-country skiing", "disc golf", "dressage", "finswimming", "floorball", "footvolley", "freediving", "goalball", "grappling", "high diving", "ice climbing", "indoor rowing", "kabaddi", "kickball", "kiteboarding", "korfball", "lawn bowls", "log rolling", "modern pentathlon", "mountain biking", "netball", "orienteering", "padel", "parkour", "pickleball", "powerlifting", "racquetball", "roller derby", "sambo", "savate", "sepak takraw", "skijoring", "speed climbing", "streetlifting", "surf lifesaving", "teqball", "underwater hockey", "wakeboarding", "wheelchair rugby", "wushu"], "5": ["Abbasid Caliphate", "Achaemenid Empire", "Age of Enlightenment", "Albigensian Crusade", "Angevin Empire", "Assyrian Empire", "Austro-Hungarian Empire", "Bactria", "Bourbon Restoration", "Carthaginian Empire", "Congress of Vienna", "Delian League", "Edict of Milan", "Etruscan civilization", "Fatimid Caliphate", "Glorious Revolution", "Gupta Empire", "Hanseatic League", "Heian period", "Hittite Empire", "Inca Empire", "Jomon period", "Kamakura period", "Kingdom of Kush", "Magna Carta", "Maurya Empire", "Meiji Restoration", "Minoan civilization", "Mughal Empire", "Mycenaean civilization", "Ptolemaic dynasty", "Qing dynasty", "Sassanian Empire", "Seleucid Empire", "Song dynasty", "Tang dynasty", "Treaty of Versailles", "Umayyad Caliphate", "Urartu", "Wars of the Roses", "Yuan dynasty"], "6": ["asterism", "astrometry", "astrobiology", "astrochemistry", "barycenter", "blueshift", "bolide", "chromosphere", "conjunction", "coronagraph", "cosmology", "declination", "ephemeris", "exoplanet", "facula", "heliopause", "heliosphere", "ionosphere", "magnetar", "magnetosphere", "meteoroid", "microlensing", "nucleosynthesis", "occultation", "opposition", "parallax", "perihelion", "planetesimal", "planetoid", "protostar", "pulsar", "redshift", "regolith", "singularity", "solstice", "spectroscopy", "supergranulation", "syzygy", "tachocline", "terminator", "umbra", "zenith", "zodiacal"], "7": ["abandoned", "abashed", "abject", "absorbed", "accepting", "acceptance", "accessible", "accommodating", "accomplished", "accountable", "accusatory", "acrimonious", "active", "adaptable", "adaptability", "adoration", "adored", "adoring", "adventurous", "adventurousness", "afraid", "aggravation", "aggravated", "aggressive", "aggressiveness", "aggrieved", "aghast", "agitated", "agitation", "agreeable", "agreeableness", "alarm", "alarmed", "alert", "alienated", "alienation", "allured", "alone", "aloofness", "altruism", "amazed", "amazement", "ambitious", "ambition", "ambivalence", "ambivalent", "amicable", "amusement", "anger", "angry", "anguish", "anguished", "animated", "animosity", "annoyed", "annoyance", "antagonistic", "antagonism", "anxious", "anxiety", "apathetic", "apathy", "apologetic", "apprehension", "apprehensive", "approval", "approving", "ardent", "arrogance", "arrogant", "ashamed", "assertiveness", "astonished", "astonishment", "attachment", "attracted", "attraction", "audacious", "audacity", "avarice", "avaricious", "aversion", "awe", "awkward", "awkwardness", "bashful", "bashfulness", "baffled", "bafflement", "balanced", "belligerent", "benevolence", "bewildered", "bewilderment", "bitter", "bitterness", "bliss", "blissful", "bold", "boldness", "boredom", "bothered", "brave", "bravery", "brooding", "brutal", "buoyancy", "callous", "callousness", "calm", "calmness", "candid", "candor", "cantankerous", "capable", "capricious", "carefree", "careful", "careless", "carelessness", "caring", "caution", "cautiousness", "certain", "certainty", "charitable", "charm", "charming", "cheer", "cheerfulness", "childish", "choleric", "circumspect", "civilized", "clearheaded", "clingy", "closeminded", "cold", "coldhearted", "collected", "combative", "comfort", "comfortable", "comforted", "commitment", "compassionate", "compassion", "complacency", "complacent", "composed", "composure", "conceit", "concerned", "concern", "confidence", "confident", "conflicted", "confused", "confusion", "conscientious", "conscientiousness", "considerate", "consideration", "consternation", "contempt", "contemptuous", "contented", "contrite", "contrition", "cooperative", "cooperation", "cordial", "courage", "courageous", "cowardice", "cowardly", "cranky", "creative", "creativity", "cruel", "cruelty", "curious", "curiosity", "cynical", "cynicism", "daunted", "daring", "dazed", "deceit", "deceitful", "decent", "decisive", "decisiveness", "dejected", "dejection", "delicate", "delighted", "delight", "demoralized", "dependable", "dependence", "desolation", "desolate", "despair", "despairing", "desperation", "despondent", "despondency", "detached", "detachment", "devastated", "devastation", "devoted", "devotion", "diffident", "diffidence", "dignified", "diligent", "diligence", "disaffected", "disapproval", "disapproving", "disbelief", "discombobulated", "discomfort", "disconcerted", "disconnected", "discontent", "discontented", "discouraged", "discouragement", "disdain", "disdainful", "disenchanted", "disenchantment", "disgruntled", "disheartened", "disillusioned", "disillusionment", "disinterest", "disinterested", "dismay", "disobedient", "disoriented", "displeased", "displeasure", "disrespectful", "dissatisfied", "dissatisfaction", "distrust", "distressed", "distress", "disturbed", "docile", "domineering", "doubtful", "doubt", "downhearted", "downcast", "dreary", "dread", "driven", "dull", "dutiful", "dynamic", "earnest", "easygoing", "ebullient", "ebullience", "eccentric", "eccentricity", "edgy", "effervescent", "egocentric", "egoism", "elation", "embarrassed", "embittered", "emotionality", "empathic", "empowered", "empowerment", "empty", "emptiness", "enchanted", "enchantment", "encouraged", "encouragement", "endearing", "energetic", "engaged", "enjoyment", "enraptured", "enthralled", "entranced", "equanimity", "equitable", "erratic", "euphoria", "euphoric", "evasive", "exasperated", "exasperation", "exhausted", "exhaustion", "expectant", "expectation", "exuberance", "fainthearted", "fair", "fairminded", "fairness", "faith", "faithfulness", "fascination", "fatalistic", "fatigued", "fatigue", "fedup", "fervent", "fervor", "fickle", "fierce", "finicky", "flattered", "flattery", "flighty", "flippant", "foolish", "foolhardy", "forgiving", "forgiveness", "forlorn", "fortitude", "frankness", "frantic", "freehearted", "fretful", "fright", "frightened", "frightful", "frolicsome", "frosty", "fulfilled", "fulfillment", "fulsome", "funny", "fussiness", "gallant", "gallantry", "giddy", "giddiness", "giving", "gladness", "gleeful", "glee", "glum", "goodhearted", "goodnatured", "gracious", "graciousness", "grave", "griefstricken", "grouchy", "guarded", "guileless", "guiltless", "gutsy", "harassed", "hardhearted", "hardy", "harmless", "hassled", "haughty", "haughtiness", "heartache", "heartbreak", "heartfelt", "hearty", "heavyhearted", "heedless", "helpless", "helplessness", "hesitant", "hesitation", "highspirited", "hilarity", "hilarious", "homesickness", "hopeful", "hopelessness", "horrified", "horror", "hospitable", "hostility", "hotheaded", "humane", "humorous", "humor", "hurtful", "hyperactive", "hysterical", "hysteria", "idealistic", "idealism", "idle", "illtempered", "impatient", "impassive", "impassivity", "impetuous", "impetuosity", "impish", "impressionable", "impulsiveness", "inattentive", "incensed", "inconsiderate", "incredulous", "incredulity", "indecision", "independence", "indignant", "indignation", "indulgent", "industriousness", "infatuated", "infatuation", "inferiority", "inhibited", "inhibition", "inquisitive", "inquisitiveness", "insensitive", "insensitivity", "insightful", "insolent", "insolence", "instability", "intense", "intensity", "interested", "interest", "intolerant", "intolerance", "intrepid", "introversion", "intuitive", "intuition", "irascible", "ire", "irked", "irritable", "irritability", "isolated", "isolation", "jadedness", "jaunty", "jocular", "jocularity", "jocund", "joyless", "joyous", "jubilation", "jumpy", "just", "justice", "keen", "keenness", "kindheartedness", "kindness", "languid", "languor", "languishing", "lethargy", "levelheaded", "liberal", "lightheartedness", "likable", "listless", "listlessness", "liveliness", "loathing", "loathsome", "lonesome", "longing", "lovelorn", "lovesick", "lovingness", "lowspirited", "lucid", "magnanimous", "magnanimity", "malicious", "malice", "malcontent", "malice", "mannerly", "meek", "meekness", "mellow", "melodramatic", "merciless", "merriment", "merry", "methodical", "mild", "mildness", "mirth", "mirthful", "miserly", "mistrust", "mixed", "modesty", "morose", "mournful", "mourning", "muddled", "naive", "naivety", "narcissistic", "narcissism", "nasty", "natural", "neat", "negativity", "neglect", "nervousness", "neurotic", "neuroticism", "neutral", "numb", "numbness", "obedient", "obedience", "obnoxious", "oblivious", "obnoxiousness", "obstinate", "obstinacy", "offended", "offense", "openhearted", "openness", "opinionated", "opportunistic", "oppressed", "oppression", "organized", "ornery", "outgoingness", "overjoyed", "overprotective", "overzealous", "pacific", "pacified", "pain", "pained", "panic-stricken", "paranoid", "paranoia", "partial", "passive", "passivity", "paternal", "patient", "peace", "peaceable", "peacefulness", "peevish", "penitent", "penitence", "perceptive", "perseverance", "persevering", "perplexity", "pert", "perturbed", "petulant", "petulance", "pettiness", "petty", "philanthropic", "phlegmatic", "pious", "pique", "placid", "placidity", "pleasure", "pliable", "poised", "poise", "politeness", "possessiveness", "powerlessness", "pragmatic", "pragmatism", "preoccupied", "presumptuous", "pretentious", "pretension", "prickly", "prim", "proactive", "prosaic", "prudence", "prudent", "pugnacious", "punctilious", "punctual", "pusillanimous", "puzzled", "puzzlement", "quarrelsomeness", "queasy", "querulous", "quickwitted", "quietness", "quirkiness", "radiant", "rapture", "rapturous", "rash", "rashness", "rattled", "realistic", "realism", "reasonable", "reassurance", "reassured", "recalcitrant", "receptive", "receptiveness", "reflective", "regretful", "rejection", "rejected", "relaxed", "relaxation", "reluctant", "reluctance", "reliable", "reliability", "remorseful", "repentant", "repentance", "repugnance", "repugnant", "repulsed", "repulsion", "reservedness", "resolute", "resolution", "respect", "respectfulness", "restlessness", "reticent", "reticence", "reverence", "reverent", "rigid", "rigidity", "righteous", "risible", "romanticism", "rueful", "rudeness", "rude", "ruthless", "ruthlessness", "sanguine", "sassy", "sated", "scared", "scorn", "scornful", "scrupulous", "secure", "security", "sedate", "selfassured", "selfconfidence", "selfconscious", "selfconsciousness", "selfcontrol", "selfdoubt", "selfesteem", "selfpity", "selfrespect", "selfreliant", "selfrighteous", "selfishness", "selflessness", "sensibility", "sensible", "sensitiveness", "sensitivity", "sentiment", "sentimentality", "shaken", "shameful", "sheepish", "sheepishness", "shocked", "shock", "shorttempered", "shrewd", "shrewdness", "sickened", "simpleminded", "skeptical", "skepticism", "skittish", "sleepy", "sluggish", "sly", "smug", "smugness", "snappy", "snobbish", "snobbery", "sober", "sociability", "softhearted", "solemn", "solemnity", "solicitous", "solitary", "solitude", "somber", "sorrow", "sorrowful", "spite", "spitefulness", "spiritedness", "spontaneous", "spontaneity", "startled", "steadfast", "steadfastness", "stern", "sternness", "stoic", "stoicism", "strained", "stricken", "strict", "strident", "strongwilled", "stunned", "stupefied", "submissive", "submissiveness", "subdued", "sulky", "sullen", "sullenness", "suspiciousness", "suspicion", "sympathetic", "tact", "tactless", "tactlessness", "tenderhearted", "tenderness", "thankful", "thankfulness", "thickskinned", "thin-skinned", "thorough", "thoughtfulness", "thoughtless", "thoughtlessness", "threatened", "thrill", "timorous", "tired", "tiredness", "tolerant", "touchy", "touchiness", "tranquility", "tranquil", "trepidation", "troubled", "truculent", "truculence", "trustingness", "truthfulness", "truthful", "turbulent", "unafraid", "unambitious", "unapproachable", "unassertive", "unattached", "unbalanced", "unbelieving", "unbothered", "uncaring", "uncharitable", "uncompromising", "unconcerned", "uncomfortable", "unconfident", "unconvinced", "undaunted", "undecided", "understandingness", "undisciplined", "uneasy", "uneasiness", "unemotional", "unenthusiastic", "unflappable", "unforgiving", "unfortunate", "unfulfilled", "unhelpful", "uninhibited", "uninterested", "unkindness", "unloving", "unmoved", "unperturbed", "unpleasant", "unpretentious", "unprincipled", "unrelenting", "unrepentant", "unreserved", "unsatisfied", "unsentimental", "unshakable", "unsociable", "unsympathetic", "unsure", "uncertainty", "untroubled", "untrusting", "untruthful", "unworthy", "valiant", "valor", "valour", "vehement", "vehemence", "vindictiveness", "vivacious", "vivacity", "volatile", "volatility", "warmth", "wariness", "weakhearted", "weakwilled", "weariness", "weepy", "wellmeaning", "wholehearted", "wicked", "wickedness", "wistful", "wistfulness", "withdrawn", "wit", "witless", "wittiness", "woeful", "wrath", "wrathful", "wretched", "wretchedness", "yearning", "zestfulness"], "8": ["amphipod", "barnacle", "bristleworm", "bryozoan", "copepod", "ctenophore", "cuttlefish", "dinoflagellate", "echinoderm", "foraminifer", "gastropod", "goby", "grunion", "hagfish", "isopod", "jellyfish", "kelp", "lamprey", "limpet", "lionfish", "lugworm", "medusa", "nudibranch", "oarfish", "ostracod", "pteropod", "radiolarian", "remora", "salp", "sculpin", "seahorse", "siphonophore", "skate", "sponge", "stingray", "tunicate", "whelk", "wrasse"], "9": ["ackee", "amaranth", "anchovy", "arugula", "asafoetida", "aubergine", "bulgur", "burrata", "cassava", "celeriac", "chard", "chayote", "chicory", "chorizo", "clafoutis", "congee", "couscous", "daikon", "dukkah", "edamame", "endive", "farro", "feijoa", "freekeh", "galangal", "ghee", "gochujang", "guava", "harissa", "jicama", "kasha", "kefir", "kimchi", "kohlrabi", "kumquat", "labneh", "lychee", "mangosteen", "miso", "natto", "nori", "okra", "orzo", "paneer", "papaya", "parsnip", "persimmon", "polenta", "pomelo", "quinoa", "radicchio", "rambutan", "rapini", "rutabaga", "seitan", "shallot", "sorghum", "sumac", "tamarind", "tempeh", "teff", "tomatillo", "turmeric", "umeboshi", "wasabi", "watercress", "yuzu", "zaatar"], "10": ["acacia", "alder", "anemone", "aspen", "baobab", "birch", "bluebell", "bracken", "buttercup", "cattail", "cedar", "chamomile", "chestnut", "clover", "columbine", "cypress", "dahlia", "dogwood", "elderberry", "elm", "eucalyptus", "fern", "fir", "foxglove", "ginkgo", "hawthorn", "heather", "hemlock", "hibiscus", "honeysuckle", "hornbeam", "hyacinth", "juniper", "larch", "lavender", "lichen", "lilac", "lotus", "magnolia", "mangrove", "maple", "marigold", "mistletoe", "moss", "myrtle", "nettle", "oleander", "orchid", "poplar", "primrose", "redwood", "rhododendron", "rowan", "sequoia", "sorrel", "spruce", "sycamore", "tamarack", "thistle", "trillium", "tulip", "valerian", "verbena", "willow", "wisteria", "yarrow", "yew"], "11": ["assembler", "backplane", "bootloader", "breadboard", "cache memory", "capacitive sensor", "checksum", "chipset", "compiler", "coprocessor", "cryptography", "data bus", "debugger", "demultiplexer", "diode", "encoder", "ethernet", "firmware", "flash memory", "flip flop", "gateway", "heat sink", "hypervisor", "interpreter", "inverter", "kernel", "logic gate", "microcontroller", "modem", "multiplexer", "oscilloscope", "photodiode", "potentiometer", "register", "relay", "resistor", "router", "semiconductor", "servo motor", "solenoid", "transceiver", "transistor", "transformer", "virtual machine", "waveguide", "zener diode"], "12": ["acciaccatura", "appoggiatura", "arpeggione", "bandoneon", "barcarolle", "bassline", "berceuse", "bourree", "cabasa", "cadence", "cadenza", "cantata", "cantilena", "celesta", "chaconne", "clavichord", "coda", "conga", "cornet", "crotchet", "dulcimer", "elegy", "euphonium", "fermata", "fugue", "glissando", "guiro", "harmonium", "harpsichord", "intermezzo", "leitmotif", "libretto", "madrigal", "marimba", "melisma", "metronome", "minuet", "mordent", "nocturne", "ostinato", "overture", "passacaglia", "pizzicato", "polonaise", "prelude", "recitative", "requiem", "rondo", "sarabande", "scherzo", "semiquaver", "sforzando", "sitar", "sonatina", "staccato", "tambura", "timpani", "toccata", "tremolo", "trill", "vibrato", "viola", "violone", "zarzuela", "zither"], "13": ["acetabulum", "adenoids", "amygdala", "appendix", "arteriole", "atrium", "axon", "basophil", "bronchiole", "calcaneus", "capillary", "cerebellum", "clavicle", "cochlea", "colon", "cornea", "dermis", "duodenum", "endometrium", "epididymis", "epiglottis", "esophagus", "femur", "fibula", "glomerulus", "hypothalamus", "ileum", "incus", "jejunum", "larynx", "ligament", "lymphocyte", "malleus", "mandible", "meniscus", "mesentery", "metacarpal", "metatarsal", "myocardium", "nephron", "neuron", "occiput", "omentum", "pancreas", "patella", "pericardium", "periosteum", "phalanx", "pharynx", "pleura", "prostate", "retina", "sacrum", "scapula", "sclera", "septum", "sigmoid", "spleen", "stapes", "sternum", "synovium", "thalamus", "thymus", "tibia", "trachea", "ureter", "urethra", "uvula", "ventricle", "vertebra", "villus"], "14": ["abelian group", "absolute convergence", "affine space", "algebraic closure", "bijection", "bilinear form", "cartesian product", "characteristic polynomial", "compact space", "congruence relation", "conjugate transpose", "convex hull", "coset", "covariance matrix", "differential equation", "eigenvector", "equivalence class", "euclidean domain", "factor group", "field extension", "fourier series", "fundamental group", "galois group", "gradient descent", "hamiltonian cycle", "hilbert space", "homeomorphism", "ideal", "injective function", "inner product", "isometry", "jacobian matrix", "kernel", "laplace transform", "linear span", "manifold", "metric space", "nilpotent matrix", "normal subgroup", "orthogonal basis", "partial derivative", "power series", "quotient space", "rank nullity theorem", "riemann integral", "scalar product", "surjective function", "tensor product", "topological space", "unitary matrix", "vector space", "wronskian", "zeta function"], "15": ["actuary", "acupuncturist", "agronomist", "anesthetist", "archivist", "auctioneer", "bailiff", "barista", "beekeeper", "boilermaker", "bookbinder", "bricklayer", "cartographer", "chiropodist", "choreographer", "compositor", "conservator", "court reporter", "dental hygienist", "dietitian", "dispatcher", "drafter", "embalmer", "entomologist", "farrier", "fitter", "florist", "forensic accountant", "geodesist", "glazier", "hydrologist", "illustrator", "interpreter", "joiner", "locksmith", "luthier", "machinist", "midwife", "milliner", "millwright", "notary", "optician", "orthotist", "paleontologist", "paralegal", "podiatrist", "prosthetist", "radiographer", "roofer", "saddler", "scaffolder", "shipwright", "sommelier", "stenographer", "surveyor", "taxidermist", "toolmaker", "typesetter", "upholsterer", "veterinarian", "watchmaker", "welder", "zoologist"], "16": ["accreditation", "alumni", "apprenticeship", "attendance", "bibliography", "bursary", "capstone project", "chalkboard", "classroom", "colloquium", "comprehension", "convocation", "coursework", "curriculum", "dean", "dissertation", "elective", "enrollment", "examination", "faculty", "fellowship", "fieldwork", "flashcard", "formative assessment", "gradebook", "graduation", "handout", "homeroom", "internship", "laboratory", "lecture", "literacy", "matriculation", "mentorship", "module", "notebook", "numeracy", "orientation", "pedagogy", "placement test", "practicum", "prerequisite", "professorship", "quiz", "recitation", "registrar", "rubric", "scholarship", "seminar", "syllabus", "tenure", "textbook", "thesis", "transcript", "tuition", "tutorial", "valedictorian", "viva", "worksheet"], "17": ["ascot", "balaclava", "bandeau", "basque", "beret", "bolero", "brogues", "bustier", "caftan", "camisole", "capelet", "cardigan", "chaps", "chemise", "chinos", "cloche", "clogs", "corsage", "corset", "cravat", "culottes", "cummerbund", "dickey", "dirndl", "dungarees", "espadrilles", "fascinator", "fedora", "gaiters", "galoshes", "gilet", "guernsey", "halter top", "hijab", "hosiery", "jodhpurs", "kaftan", "kilt", "kimono", "leotard", "loafer", "mantilla", "moccasins", "monokini", "mukluks", "neckerchief", "negligee", "overalls", "pashmina", "peacoat", "petticoat", "poncho", "pumps", "raglan", "sarong", "sash", "shawl", "shift dress", "snood", "stole", "suspenders", "tabard", "tankini", "tiara", "trilby", "tunic", "turban", "turtleneck", "tuxedo", "waistcoat", "wellington boots", "wimple"], "18": ["Aalborg", "Aarhus", "Aberdeen", "Abidjan", "Accra", "Adana", "Agadir", "Alicante", "Almaty", "Amman", "Antananarivo", "Antwerp", "Arequipa", "Ashgabat", "Astana", "Asunción", "Baku", "Bamako", "Bandung", "Basel", "Batumi", "Beira", "Bergen", "Bilbao", "Bishkek", "Bologna", "Bordeaux", "Bratislava", "Brno", "Bucharest", "Busan", "Cagliari", "Canberra", "Casablanca", "Chiang Mai", "Chisinau", "Colombo", "Córdoba", "Da Nang", "Dakar", "Dalian", "Davao", "Dresden", "Dushanbe", "Eindhoven", "Erbil", "Faro", "Fes", "Fukuoka", "Gdańsk", "Genoa", "Ghent", "Gothenburg", "Graz", "Guayaquil", "Haifa", "Hanoi", "Harare", "Hobart", "Innsbruck", "Izmir", "Jaipur", "Jeddah", "Kampala", "Kanazawa", "Kaunas", "Kigali", "Kingston", "Kobe", "Kraków", "Kumasi", "La Paz", "Leipzig", "Lille", "Linz", "Ljubljana", "Lodz", "Luanda", "Lusaka", "Lviv", "Málaga", "Maputo", "Medellín", "Mendoza", "Minsk", "Muscat", "Nagoya", "Nantes", "Naples", "Nicosia", "Odense", "Odesa", "Oran", "Palermo", "Paphos", "Perth", "Plovdiv", "Porto", "Poznań", "Puebla", "Quito", "Rabat", "Reims", "Riga", "Salzburg", "Samarkand", "Sarajevo", "Sendai", "Seville", "Skopje", "Split", "Surabaya", "Tallinn", "Tampere", "Tashkent", "Tbilisi", "Thessaloniki", "Tirana", "Toulouse", "Trieste", "Turku", "Ulaanbaatar", "Uppsala", "Valencia", "Valletta", "Varna", "Vilnius", "Wrocław", "Yerevan", "Zagreb", "Zaragoza"], "19": ["acetaldehyde", "acetone", "acetonitrile", "acrylamide", "adenine", "alanine", "alkane", "alkene", "alkyne", "amide", "amine", "aniline", "anthracene", "arginine", "benzaldehyde", "benzene", "benzoate", "butane", "butanol", "caffeine", "carbonate", "catechol", "cellulose", "chloride", "chlorobenzene", "chloroform", "citrate", "cyclohexane", "cysteine", "cytosine", "decane", "dextrin", "ethanol", "ethylene", "fluoride", "formaldehyde", "fructose", "galactose", "glycerol", "glycine", "guanine", "heptane", "hexane", "histidine", "iodide", "isoleucine", "ketone", "lactose", "leucine", "lysine", "maltose", "methanol", "methionine", "naphthalene", "nitrate", "nitrite", "nonane", "octane", "oxalate", "pentane", "phenol", "phosphate", "proline", "propane", "propanol", "pyridine", "ribose", "serine", "silicate", "stearate", "succinate", "sucrose", "sulfate", "sulfite", "thymine", "toluene", "tryptophan", "tyrosine", "uracil", "urea", "valine", "xylene"], "20": ["achievement", "adventurous", "anniversary", "application", "arrangement", "association", "atmospheric", "beneficiary", "calculation", "celebration", "certificate", "combination", "comfortable", "competition", "composition", "consistency", "cooperation", "corporation", "correlation", "declaration", "description", "development", "electricity", "engineering", "environment", "examination", "exceptional", "explanation", "exploration", "fascination", "flexibility", "forgiveness", "frustration", "imagination", "information", "inspiration", "mathematics", "measurement", "observation", "opportunity", "performance", "personality", "photography", "preparation", "probability", "progression", "recognition", "reliability", "requirement", "reservation", "sensitivity", "spontaneous", "substantial", "temperature", "unfortunate", "vaccination", "willingness"]};
+ for(const [id,words] of Object.entries(additions)){
+  const level=levels[id]; if(!level)continue;
+  const seen=new Set(Object.values(level.answers).flat().map(normalizeAnswer));
+  for(const word of words){const key=normalizeAnswer(word),letter=key[0]?.toUpperCase();
+   if(!key||seen.has(key)||!level.letters.includes(letter)||!Array.isArray(level.answers[letter]))continue;
+   if(id==='20'&&!/^[a-z]{11}$/.test(key))continue;
+   level.answers[letter].push(word);seen.add(key);
+  }
+ }
+ window.wordoAnswerBankSummary=Object.fromEntries(Object.entries(levels).map(([id,l])=>[id,{topic:l.topic,answers:new Set(Object.values(l.answers).flat().map(normalizeAnswer)).size}]));
+})();
+
 /* ============================================================
    WORDO — DAILY CHALLENGES, PLAYER STATISTICS, QUESTS & SUPPORT
    Standalone addition. Original Adventure, Storm and settings retained.
@@ -18129,6 +18237,7 @@ let iconSerial=0;
 function emblem(kind,size=50){
  const id="whg"+(++iconSerial);
  const premium={
+ wheel:'<circle cx="32" cy="33" r="20" fill="url(#GOLD)" stroke="#fff1ba" stroke-width="1.1"/><circle cx="32" cy="33" r="16.5" fill="#48207e" stroke="#6e3215" stroke-width="1.1"/><path d="M32 33 L26.14 18.86 A15.3 15.3 0 0 1 37.86 18.86Z" fill="url(#VIOLET)" stroke="#ffe5a0" stroke-width=".65"/><path d="M32 33 L37.86 18.86 A15.3 15.3 0 0 1 46.14 27.14Z" fill="url(#CYAN)" stroke="#ffe5a0" stroke-width=".65"/><path d="M32 33 L46.14 27.14 A15.3 15.3 0 0 1 46.14 38.86Z" fill="url(#VIOLET)" stroke="#ffe5a0" stroke-width=".65"/><path d="M32 33 L46.14 38.86 A15.3 15.3 0 0 1 37.86 47.14Z" fill="url(#GOLD)" stroke="#ffe5a0" stroke-width=".65"/><path d="M32 33 L37.86 47.14 A15.3 15.3 0 0 1 26.14 47.14Z" fill="url(#VIOLET)" stroke="#ffe5a0" stroke-width=".65"/><path d="M32 33 L26.14 47.14 A15.3 15.3 0 0 1 17.86 38.86Z" fill="url(#CYAN)" stroke="#ffe5a0" stroke-width=".65"/><path d="M32 33 L17.86 38.86 A15.3 15.3 0 0 1 17.86 27.14Z" fill="url(#VIOLET)" stroke="#ffe5a0" stroke-width=".65"/><path d="M32 33 L17.86 27.14 A15.3 15.3 0 0 1 26.14 18.86Z" fill="url(#GOLD)" stroke="#ffe5a0" stroke-width=".65"/><circle cx="32.00" cy="14.80" r="1.15" fill="#fff5c3"/><circle cx="44.87" cy="20.13" r="1.15" fill="#fff5c3"/><circle cx="50.20" cy="33.00" r="1.15" fill="#fff5c3"/><circle cx="44.87" cy="45.87" r="1.15" fill="#fff5c3"/><circle cx="32.00" cy="51.20" r="1.15" fill="#fff5c3"/><circle cx="19.13" cy="45.87" r="1.15" fill="#fff5c3"/><circle cx="13.80" cy="33.00" r="1.15" fill="#fff5c3"/><circle cx="19.13" cy="20.13" r="1.15" fill="#fff5c3"/><circle cx="32" cy="33" r="5.6" fill="url(#GOLD)" stroke="#fff2b0" stroke-width=".8"/><path d="m27.9 32 4.1-3.5 4.1 3.5-4.1 5Z" fill="url(#CYAN)" stroke="#eaffff" stroke-width=".7"/><path d="M27 10H37L35.8 15 32 22 28.2 15Z" fill="url(#GOLD)" stroke="#fff2bb" stroke-width="1.1"/>',
  shop:'<path d="M13 25 20 17H44L51 25 47 49H17Z" fill="url(#VIOLET)" stroke="#ffdfa1" stroke-width="1.8"/><path d="M23 23v-5a9 9 0 0 1 18 0v5" fill="none" stroke="url(#GOLD)" stroke-width="3"/><path d="M22 30h20l5 8-15 13-15-13z" fill="url(#CYAN)" stroke="#e1ffff" stroke-width="1.1"/><path d="M17 38h30M22 30l10 21 10-21M32 30v21" fill="none" stroke="#d4fbff" stroke-width=".7"/>',
  titles:'<path d="M13 28 16 19 24 27 32 11 40 27 48 19 51 28 46 45H18Z" fill="url(#GOLD)" stroke="#fff1bc" stroke-width="1.4"/><path d="M20 43h24v7H20z" fill="url(#VIOLET)" stroke="#fadca0"/><path d="m25 33 7-6 7 6-7 8Z" fill="url(#CYAN)" stroke="#e1ffff"/><path d="M23 46h18M18 29l4 10M46 29l-4 10" stroke="#fff3c9" stroke-width="1.1"/>',
  daily:'<g stroke="#45266a" stroke-width="1"><path d="M17 20 24 15h27v29l-7 7H17z" fill="url(#GOLD)"/><rect x="17" y="21" width="31" height="28" rx="4" fill="url(#VIOLET)" stroke="#f8d99a"/><path d="M18 29H47" stroke="#f9d99a" stroke-width="2"/><path d="M24 15v10m17-10v10" stroke="url(#GOLD)" stroke-width="4" stroke-linecap="round"/><g fill="#e8e4ff"><rect x="22" y="32" width="6" height="5" rx="1"/><rect x="30" y="32" width="6" height="5" rx="1"/><rect x="22" y="40" width="6" height="5" rx="1"/></g><path d="m39 34 3 6 6 1-5 4 1 6-5-3-6 3 1-6-4-4 6-1z" fill="url(#GOLD)" stroke="#fff0b0"/></g>',
@@ -18427,8 +18536,12 @@ body.wordo-custom-title #wordoStormHomepageRank{display:none!important}
 document.head.appendChild(style);
 function iconData(kind){return "data:image/svg+xml,"+encodeURIComponent(emblem(kind,64).replace("<svg ","<svg xmlns=\"http://www.w3.org/2000/svg\" "));}
 const rail=document.createElement("nav");rail.id="wordoHubRail";rail.hidden=true;rail.setAttribute("aria-label","WORDO quick menu");
-rail.innerHTML='<button class="wh-toggle" type="button" aria-label="Open quick menu" aria-expanded="false">☰</button><div class="wh-items">'+[["daily","Daily Challenge"],["stats","Statistics"],["quests","Quest Log"],["shop","Crystal Shop"],["titles","Title Collection"],["support","Support"]].map(([key,label])=>'<button type="button" data-wh-open="'+key+'" aria-label="'+label+'">'+ '<span class="wa-orbit" aria-hidden="true"></span><span class="wa-shield" aria-hidden="true"><img draggable="false" alt="" src="'+iconData(key)+'"><span class="wa-shield-shine"></span></span><span class="wa-spark wa-spark-a" aria-hidden="true">✦</span><span class="wa-spark wa-spark-b" aria-hidden="true">✧</span><span class="wh-tip">'+label+'</span></button>').join("")+'</div>';
+rail.innerHTML='<button class="wh-toggle" type="button" aria-label="Open quick menu" aria-expanded="false">☰</button><div class="wh-items">'+[["daily","Daily Challenge"],["wheel","Lucky Wheel"],["stats","Profile"],["quests","Quest Log"],["shop","Crystal Shop"],["titles","Title Collection"],["support","Support"]].map(([key,label])=>'<button type="button" data-wh-open="'+key+'" aria-label="'+label+'">'+ '<span class="wa-orbit" aria-hidden="true"></span><span class="wa-shield" aria-hidden="true"><img draggable="false" alt="" src="'+iconData(key)+'"><span class="wa-shield-shine"></span></span><span class="wa-spark wa-spark-a" aria-hidden="true">✦</span><span class="wa-spark wa-spark-b" aria-hidden="true">✧</span><span class="wh-tip">'+label+'</span></button>').join("")+'</div>';
 document.body.appendChild(rail);
+const wheelRailButton=rail.querySelector('[data-wh-open="wheel"]');
+wheelRailButton?.setAttribute("aria-haspopup","dialog");
+wheelRailButton?.setAttribute("aria-expanded","false");
+wheelRailButton?.setAttribute("aria-controls","wordoLuckyWheelOverlay");
 for(const b of rail.querySelectorAll("[data-wh-open]")){const image=b.querySelector("img");b.style.setProperty("--wa-art",'url("'+image.getAttribute("src")+'")');}
 const achievement=$("wordoAchievementsButton"),achievementHome=achievement?.parentElement,achievementNext=achievement?.nextSibling;
 const railItems=rail.querySelector(".wh-items");
@@ -18474,6 +18587,12 @@ rail.addEventListener("click",event=>{
  const b=event.target.closest("button");if(!b)return;
  if(b.classList.contains("wh-toggle")){const open=rail.classList.toggle("wh-expanded");b.setAttribute("aria-expanded",String(open));return;}
  if(b===achievement){rail.classList.remove("wh-expanded");rail.querySelector(".wh-toggle").setAttribute("aria-expanded","false");return;}
+ if(b.dataset.whOpen==="wheel"){
+  if(dialog.open||dailyOpening||document.body.classList.contains("wordo-wheel-transition"))return;
+  rail.classList.remove("wh-expanded");rail.querySelector(".wh-toggle").setAttribute("aria-expanded","false");
+  document.getElementById("wordoLuckyWheelLauncher")?.dispatchEvent(new Event("click",{bubbles:false}));
+  return;
+ }
  if(b.dataset.whOpen)openHub(b.dataset.whOpen,b);
 });
 function clearClock(){if(clockTimer!==null){clearInterval(clockTimer);clockTimer=null;}}
@@ -18514,7 +18633,7 @@ function openHubNow(name,focus,cinema){
 }
 function closeHub(after){if(!dialog.open||busy||dialog.classList.contains("wh-closing"))return;clearClock();persistAttempt();dialog.classList.add("wh-closing");const run=dialogRun;transitionTimer=setTimeout(()=>{if(run!==dialogRun)return;try{dialog.close();}catch{dialog.removeAttribute("open");}cleanup();if(after)after();},motion()?270:0);}
 function cleanup(){const leavingShop=section==="shop";dialog.classList.remove("wh-quest-window");document.body.classList.remove("wordo-daily-universe-active");$("wordoDailyUniverse")?.remove();clearClock();stopTransitions();dialogRun++;dialog.classList.remove("wh-open","wh-closing","wh-enter","wh-leave","wh-daily","wh-daily-entry");view="";section="";record=null;trial=null;feedback="";if(returnFocus?.isConnected){if(rail.contains(returnFocus)&&window.matchMedia("(max-width:900px)").matches&&!rail.classList.contains("wh-expanded"))rail.querySelector(".wh-toggle").focus({preventScroll:true});else returnFocus.focus({preventScroll:true});}returnFocus=null;if(leavingShop)document.dispatchEvent(new Event("wordo-shop-music-screen"));}
-dialog.addEventListener("close",()=>{if(section)cleanup();});
+dialog.addEventListener("close",()=>{if(!dialog.open&&section)cleanup();});
 dialog.addEventListener("cancel",e=>{e.preventDefault();closeHub();});
 function persistAttempt(){if(section==="daily"&&record&&key){writeRecord(key,record);}}
 function activeTrial(){return trial?.[record?.attempt?.stage];}
@@ -18686,7 +18805,7 @@ function checkRank(){
  if(rank>old){const t=statNotice();t.innerHTML=emblem(ranks[rank][3],48)+'<div>RANK UP · '+esc(ranks[rank][0].toUpperCase())+'</div>';t.hidden=false;playSound(correctSound);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},2800);}
 }
 function renderStats(){
- view="stats";titleOf("PLAYER STATISTICS","stats");document.dispatchEvent(new Event("wordo-flush-playtime"));
+ view="stats";titleOf("PROFILE","stats");document.dispatchEvent(new Event("wordo-flush-playtime"));
  const s=adventureStats(),ri=rankOf(s),r=ranks[ri],next=ranks[ri+1],tracker=read("wordoAchievementStatsV3",{}),ledger=read("wordoAchievementRewardsV1",{}),currency=read(CURRENCY,{earned:0,spent:0}),login=read("wordoLoginRewardsV1",{}),records=read(SAVE,{});
  const rounds=n(tracker.rounds),stormWords=n(tracker.stormWords),stormBest=Math.max(n(tracker.stormBest),n(localStorage.getItem("wordoLetterStormBestV1"))),attempts=s.correct+s.wrong;
  const ordered=[...s.categories].sort((a,b)=>b.progress-a.progress||b.correct-a.correct);
@@ -18695,11 +18814,11 @@ function renderStats(){
  const eternalCount=eternalAnswerCount(s);
  const rankProgress=ri>=4?bar(eternalCount,500):bar(s.correct,next[1]);
  const rankText=ri>=4?eternalCount+" / 500 Adventure answers (including hints)":s.correct+" / "+next[1]+" correct Adventure answers";
- const loginBest=Math.max(n(login.day),n(tracker.cycles)>0?7:0);
+ const loginBest=Math.max(n(login.day),n(tracker.cycles)>0?7:0);const battle=read("wordoBattleStatsV1",{});
  const unlockedText=$("wordoAchievementsRarityDialog")?.querySelector(".war-summary span")?.textContent||"";
  const unlockedMatch=unlockedText.match(/(\d+)\s*\/\s*(\d+)/);
  const unlocked=unlockedMatch?unlockedMatch[1]+" / "+unlockedMatch[2]:"—";
- body.innerHTML='<div class="wh-card">'+emblem(r[3],96)+'<span class="wh-muted">CURRENT ADVENTURE RANK · '+(ri+1)+' / 6</span><h3 style="color:'+r[2]+'">'+esc(r[0].toUpperCase())+'</h3>'+rankProgress+'<p>'+esc(rankText)+'</p>'+(ri<4?'<small class="wh-muted">Eternal Adventurer: '+eternalCount+' / 500 answers including hints</small>':'')+'<small class="wh-muted">'+(next?"Next: "+esc(next[0]):"Highest rank achieved")+'</small></div><div class="wh-card wh-left"><h3>Adventure</h3><div class="wh-grid">'+stat("Correct answers",s.correct)+stat("Wrong attempts"+(s.partial?"*":""),s.wrong)+stat("Accuracy"+(s.partial?"*":""),attempts?(100*s.correct/attempts).toFixed(1)+"%":"—")+stat("Total playtime",duration(localStorage.getItem("wordoPlaytimeMsV1")))+stat("Levels completed",s.completed+" / 20")+stat("Full answers revealed",s.hints)+'</div>'+bar(s.completed,20)+'<p class="wh-muted">Most explored category: '+strengths+'<br>Least explored played category: '+weakest+'</p>'+(s.partial?'<small class="wh-muted">* Wrong attempts and accuracy may not include play before tracking was added. Category comparison uses discovered-word progress.</small>':'<small class="wh-muted">Category comparison uses discovered-word progress.</small>')+'</div><div class="wh-card wh-left"><h3>Letter Storm</h3><div class="wh-grid">'+stat("Personal best",stormBest)+stat("Completed rounds",rounds)+stat("Total correct",stormWords)+stat("Average score",rounds?(stormWords/rounds).toFixed(1):"—")+'</div><small class="wh-muted">From existing saved Storm records and tracked rounds.</small></div><div class="wh-card wh-left"><h3>Rewards & activity</h3><div class="wh-grid">'+stat("Diamonds earned since update",n(currency.earned))+stat("Diamonds spent since update",n(currency.spent))+stat("Achievements unlocked",unlocked)+stat("Achievement rewards claimed",(ledger.claimed||[]).filter(id=>id!=="flawless-legend").length+" / 41")+stat("Lucky Wheel spins",n(tracker.spins))+stat("Best known login streak",loginBest+" days")+stat("Daily challenges completed",Object.values(records).filter(x=>x?.completed).length)+'</div><small class="wh-muted">Older diamond transactions were not recorded. Login streak reflects the available saved seven-day reward cycle.</small></div><div class="wh-card wh-left"><h3>Rank progression</h3>'+ranks.map((rank,i)=>'<div class="wh-rankrow '+(i===ri?"wh-current":"")+'">'+emblem(rank[3],44)+'<div><strong style="color:'+rank[2]+'">'+esc(rank[0])+'</strong><span class="wh-muted">'+(i===0?"Starting rank":i===5?"500 Adventure answers including hints":rank[1]+" correct Adventure words")+'</span></div><span class="wh-muted">'+(i<ri?"✓":i===ri?"Current":"🔒")+'</span></div>').join("")+'</div>'+button("close","← Home");
+ body.innerHTML=profileCard()+'<h3 class="pc-statistics-heading">Statistics</h3><div class="wh-card">'+emblem(r[3],96)+'<span class="wh-muted">CURRENT ADVENTURE RANK · '+(ri+1)+' / 6</span><h3 style="color:'+r[2]+'">'+esc(r[0].toUpperCase())+'</h3>'+rankProgress+'<p>'+esc(rankText)+'</p>'+(ri<4?'<small class="wh-muted">Eternal Adventurer: '+eternalCount+' / 500 answers including hints</small>':'')+'<small class="wh-muted">'+(next?"Next: "+esc(next[0]):"Highest rank achieved")+'</small></div><div class="wh-card wh-left"><h3>Adventure</h3><div class="wh-grid">'+stat("Correct answers",s.correct)+stat("Wrong attempts"+(s.partial?"*":""),s.wrong)+stat("Accuracy"+(s.partial?"*":""),attempts?(100*s.correct/attempts).toFixed(1)+"%":"—")+stat("Total playtime",duration(localStorage.getItem("wordoPlaytimeMsV1")))+stat("Levels completed",s.completed+" / 20")+stat("Full answers revealed",s.hints)+'</div>'+bar(s.completed,20)+'<p class="wh-muted">Most explored category: '+strengths+'<br>Least explored played category: '+weakest+'</p>'+(s.partial?'<small class="wh-muted">* Wrong attempts and accuracy may not include play before tracking was added. Category comparison uses discovered-word progress.</small>':'<small class="wh-muted">Category comparison uses discovered-word progress.</small>')+'</div><div class="wh-card wh-left"><h3>Letter Storm</h3><div class="wh-grid">'+stat("Personal best",stormBest)+stat("Completed rounds",rounds)+stat("Total correct",stormWords)+stat("Average score",rounds?(stormWords/rounds).toFixed(1):"—")+'</div><small class="wh-muted">From existing saved Storm records and tracked rounds.</small></div><div class="wh-card wh-left"><h3>WORDO Battle</h3><div class="wh-grid">'+stat("Completed battles",n(battle.rounds))+stat("Victories",n(battle.wins))+stat("Defeats",n(battle.losses))+stat("Draws",n(battle.draws))+stat("Win rate",n(battle.rounds)?(100*n(battle.wins)/n(battle.rounds)).toFixed(1)+"%":"—")+stat("Best score",n(battle.best))+stat("Best win streak",n(battle.bestStreak))+stat("Legendary wins",n(battle.winsByDifficulty?.[4]))+'</div></div><div class="wh-card wh-left"><h3>Rewards & activity</h3><div class="wh-grid">'+stat("Diamonds earned since update",n(currency.earned))+stat("Diamonds spent since update",n(currency.spent))+stat("Achievements unlocked",unlocked)+stat("Achievement rewards claimed",(ledger.claimed||[]).filter(id=>id!=="flawless-legend").length+" / "+($("wordoAchievementsRarityDialog")?.querySelectorAll("[data-achievement]").length||50))+stat("Lucky Wheel spins",n(tracker.spins))+stat("Best known login streak",loginBest+" days")+stat("Daily challenges completed",Object.values(records).filter(x=>x?.completed).length)+'</div><small class="wh-muted">Older diamond transactions were not recorded. Login streak reflects the available saved seven-day reward cycle.</small></div><div class="wh-card wh-left"><h3>Rank progression</h3>'+ranks.map((rank,i)=>'<div class="wh-rankrow '+(i===ri?"wh-current":"")+'">'+emblem(rank[3],44)+'<div><strong style="color:'+rank[2]+'">'+esc(rank[0])+'</strong><span class="wh-muted">'+(i===0?"Starting rank":i===5?"500 Adventure answers including hints":rank[1]+" correct Adventure words")+'</span></div><span class="wh-muted">'+(i<ri?"✓":i===ri?"Current":"🔒")+'</span></div>').join("")+'</div>'+button("close","← Home");
 }
 function trackCurrency(){
  // The existing game updates the diamond counter after any actual balance change.
@@ -18809,6 +18928,7 @@ dialog.addEventListener("click",e=>{
  const b=e.target.closest("[data-wh-action]");if(!b||b.disabled)return;
  const action=b.dataset.whAction;if(busy)return;
  if(action==="close"){closeHub();return;}
+ if((section==="stats"||section==="shop")&&action.startsWith("pc")){handleProfileAction(action);return;}
  if((section==="shop"||section==="titles")&&action.startsWith("cs")){shopAction(action);return;}
  if(action==="daily"){persistAttempt();swap(renderDaily);return;}
  if(action==="showdaily"){const focus=returnFocus;closeHub(()=>openHub("daily",focus));return;}
@@ -18864,12 +18984,101 @@ const stormTitles=[
  {id:"storm25",name:"Storm Breaker",min:20,rarity:"Epic",color:"#ff626d"},
  {id:"storm30",name:"Storm Overlord",min:25,rarity:"Legendary",color:"#ff365b"}
 ];
-const shopTypes={skins,effects,titles:shopTitles};
+/* WORDO Profiles — original avatar and banner artwork, shared Crystal Shop ownership. */
+const profileColors={Common:"#c7b5e3",Rare:"#81dcff",Epic:"#c7a2ff",Legendary:"#ffd889",Mythic:"#ff9dd9"};
+const makeCosmetic=(type,num,name,price,rarity,requirement=null,desc="")=>({
+ id:"profile-"+type+"-"+String(num).padStart(2,"0"),name,price,rarity,color:profileColors[rarity],
+ requirement,desc:desc||(requirement?"Achievement-exclusive cosmetic.":price===0?"Free cosmetic.":"Permanent cosmetic."),
+ image:"wordo-profile/"+type+"/"+String(num).padStart(2,"0")+".webp"
+});
+const avatars=[
+ makeCosmetic("avatars",1,"Crystal Knight",100,"Rare"),
+  makeCosmetic("avatars",3,"Golden Phoenix",null,"Legendary","adventure-all"),
+ makeCosmetic("avatars",4,"Shadow Raven",100,"Rare"),
+ makeCosmetic("avatars",5,"Emerald Dragon",100,"Epic"),
+  makeCosmetic("avatars",7,"Sun Lion",100,"Rare"),
+  makeCosmetic("avatars",9,"Abyssal Leviathan",100,"Epic"),
+ makeCosmetic("avatars",10,"Void Stag",100,"Rare"),
+ makeCosmetic("avatars",11,"Timekeeper",100,"Epic"),
+ makeCosmetic("avatars",12,"Star Voyager",100,"Rare"),
+  makeCosmetic("avatars",14,"Storm Fox",100,"Rare"),
+ makeCosmetic("avatars",15,"Ocean Oracle",100,"Epic"),
+ makeCosmetic("avatars",16,"Rune Golem",100,"Rare"),
+ makeCosmetic("avatars",17,"Cosmic Moth",100,"Epic"),
+ makeCosmetic("avatars",18,"Lava Sentinel",100,"Epic"),
+ makeCosmetic("avatars",19,"Ancient Sphinx",100,"Epic"),
+  makeCosmetic("avatars",21,"Nebula Serpent",100,"Legendary"),
+ makeCosmetic("avatars",22,"Solar Griffin",100,"Epic"),
+ makeCosmetic("avatars",23,"Violet Chimera",100,"Epic"),
+ makeCosmetic("avatars",24,"Diamond Samurai",null,"Legendary","adventure-500"),
+ makeCosmetic("avatars",25,"Eclipse Oracle",null,"Mythic","exp-perfect"),
+ makeCosmetic("avatars",26,"Celestial Whale",100,"Epic"),
+ makeCosmetic("avatars",27,"Obsidian Monarch",100,"Legendary"),
+ makeCosmetic("avatars",28,"Galaxy Tiger",null,"Legendary","storm-legend"),
+ makeCosmetic("avatars",29,"Verdant Ancestor",100,"Epic"),
+ makeCosmetic("avatars",30,"Word Weaver",null,"Legendary","play-24h")
+];
+const banners=[
+  makeCosmetic("banners",2,"Crystal Kingdom",150,"Rare"),
+ makeCosmetic("banners",3,"Golden Dawn",250,"Rare"),
+ makeCosmetic("banners",4,"Frozen Eternity",250,"Rare"),
+  makeCosmetic("banners",6,"Crimson Dominion",400,"Epic"),
+ makeCosmetic("banners",7,"Letter Storm",400,"Epic"),
+ makeCosmetic("banners",8,"Lost Expedition",null,"Legendary","exp-all"),
+ makeCosmetic("banners",9,"Eclipse Realm",650,"Legendary"),
+ makeCosmetic("banners",10,"Ocean Abyss",400,"Epic"),
+ makeCosmetic("banners",11,"Astral Voyage",500,"Epic"),
+ makeCosmetic("banners",12,"Eternal Word",null,"Legendary","play-24h")
+];
+const frames=[
+ ...[["Amethyst","#ad79ff"],["Sapphire","#5ad3ff"],["Emerald","#56eaa5"],["Ruby","#ff657d"],["Amber","#ffce64"],["Frost","#c6eaff"],["Rose","#ff8edb"]].map(([name,color])=>({id:"profile-aura-"+name.toLowerCase(),name:name+" Aura",price:100,rarity:"Common",color,kind:"aura",desc:"A luminous rotating halo with a subtle shimmer."})),
+ {id:"profile-frame-crystal",name:"Crystal Storm",price:null,rarity:"Legendary",color:"#79eaff",kind:"crystal",requirement:"storm-legend",desc:"Orbiting ice-blue crystal shards and prismatic energy."},
+ {id:"profile-frame-inferno",name:"Inferno",price:600,rarity:"Epic",color:"#ff843e",kind:"inferno",desc:"Flowing flame tongues and rising golden embers."},
+ {id:"profile-frame-cosmic",name:"Cosmic Orbit",price:null,rarity:"Mythic",color:"#bc8aff",kind:"cosmic",requirement:"exp-perfect",desc:"Double celestial orbits, luminous stars and violet trails."},
+ {id:"profile-frame-rune",name:"Emerald Rune",price:null,rarity:"Common",color:"#72e8ac",kind:"rune",requirement:"adventure-1",desc:"A quiet green halo with slowly rotating magical runes."},
+ {id:"profile-frame-glacial",name:"Glacial Crown",price:400,rarity:"Rare",color:"#a8edff",kind:"glacial",desc:"Frosted crown tips, ice shimmer and drifting snow."}
+];
+const blankAvatar={id:"profile-avatar-default",name:"Royal Purple W",price:0,rarity:"Common",color:"#9871d1",desc:"Original WORDO avatar."};
+const blankBanner={id:"profile-banner-none",name:"No banner",price:0,rarity:"Common",color:"#9871d1",desc:"Original purple profile background."};
+const blankFrame={id:"profile-frame-none",name:"No frame",price:0,rarity:"Common",color:"#9871d1",kind:"none",desc:"No animated border."};
+const profileTypes={avatars:[blankAvatar,...avatars],banners:[blankBanner,...banners],frames:[blankFrame,...frames]};
+const profileLabels={avatars:"Avatars",banners:"Banners",frames:"Frames"};
+const profileItem=(type,id)=>profileTypes[type]?.find(x=>x.id===id);
+const profileOwned=(x,s)=>!!x&&(x.price===0||s.owned.includes(x.id));
+const profileRequirements={
+ "adventure-1":"Complete Adventure level 1",
+ "adventure-all":"Complete all 20 Adventure levels",
+ "adventure-500":"Reach 500 Adventure answers (including hints)",
+ "exp-perfect":"Earn The Perfect Expedition",
+ "exp-all":"Complete all 10 Expedition levels",
+ "storm-legend":"Earn Storm Legend · 20 correct answers in one Letter Storm round",
+ "play-24h":"Play WORDO for 24 hours"
+};
+const shopTypes={skins,effects,titles:shopTitles,...profileTypes};
 function shopState(){
  const s=read(SHOPKEY,{})||{},owned=Array.isArray(s.owned)?s.owned.filter(id=>Object.values(shopTypes).flat().some(x=>x.id===id)):[];
  const valid=(list,id)=>list.some(x=>x.id===id&&(x.price===0||owned.includes(id)));
- return {owned:[...new Set(owned)],skin:valid(skins,s.skin)?s.skin:"amethyst",effect:valid(effects,s.effect)?s.effect:"classic",title:s.title==="storm40"?"storm30":typeof s.title==="string"?s.title:"auto"};
+ return {owned:[...new Set(owned)],skin:valid(skins,s.skin)?s.skin:"amethyst",effect:valid(effects,s.effect)?s.effect:"classic",title:s.title==="storm40"?"storm30":typeof s.title==="string"?s.title:"auto",
+ avatars:valid(profileTypes.avatars,s.avatars)?s.avatars:blankAvatar.id,
+ banners:valid(profileTypes.banners,s.banners)?s.banners:blankBanner.id,
+ frames:valid(profileTypes.frames,s.frames)?s.frames:blankFrame.id};
 }
+function refreshCosmeticUnlocks(){
+ const s=shopState(),a=adventureStats(),exp=read("wordoExpeditionAchievementV1",{}),xp=read("wordoExpeditionV1",{}),tracker=read("wordoAchievementStatsV3",{}),records=read("wordoLetterStormTop10V1",[]),ledger=read("wordoAchievementRewardsV1",{});
+ const best=Math.max(n(tracker.stormBest),n(localStorage.getItem("wordoLetterStormBestV1")),...(Array.isArray(records)?records.map(r=>n(r?.score)):[]));
+ const conditions={
+ "adventure-1":read("wordoLevel1",{}).completed===true,
+ "adventure-all":a.completed>=20,"adventure-500":eternalAnswerCount(a)>=500,
+ "exp-perfect":!!exp.perfect||(Array.isArray(ledger.claimed)&&ledger.claimed.includes("exp-perfect")),
+ "exp-all":Math.max(n(exp.levels),Array.isArray(xp.cleared)?new Set(xp.cleared).size:0)>=10,
+ "storm-legend":best>=20||(Array.isArray(ledger.claimed)&&ledger.claimed.includes("storm-legend")),"play-24h":n(localStorage.getItem("wordoPlaytimeMsV1"))>=86400000
+ };
+ let changed=false;
+ for(const x of Object.values(profileTypes).flat())if(x.requirement&&conditions[x.requirement]&&!s.owned.includes(x.id)){s.owned.push(x.id);changed=true;}
+ if(changed)try{storeShop(s);}catch(e){console.warn("Could not save cosmetic reward",e);}
+ return s;
+}
+
 function storeShop(s){localStorage.setItem(SHOPKEY,JSON.stringify(s));}
 function actualBalance(){const v=Number(localStorage.getItem("wordoDiamonds"));return Number.isFinite(v)&&v>=0?v:Math.max(0,Number(diamonds)||0);}
 function collection(){
@@ -18913,13 +19122,15 @@ function shopArt(x,type){
  return '<div class="cs-art cs-effect-art" data-cs-preview="'+x.id+'" style="--cs-color:'+x.color+'">'+diamondEffectScene(x)+'<span class="cs-fx-demo">Preview · +10 💎</span></div>';
 }
 function shopItem(x,type,s){
+ if(profileTypes[type])return profileShopItem(x,type,s);
  const owned=x.price===0||s.owned.includes(x.id),active=type==="skins"?s.skin===x.id:type==="effects"?s.effect===x.id:s.title===x.id;
  return '<article class="cs-item" style="--cs-color:'+x.color+'">'+shopArt(x,type)+'<small class="cs-rarity">'+x.rarity+'</small><h3>'+esc(x.name)+'</h3><p>'+esc(x.desc)+'</p><strong class="wh-accent">'+(owned?(active?"✓ EQUIPPED":"✓ OWNED"):"💎 "+x.price)+'</strong><div class="cs-action">'+(type==="effects"?button("cspreview:"+x.id,"Preview"):"")+(owned?button("csequip:"+type+":"+x.id,active?"Equipped":"Equip",active?"":"wh-primary",active):button("csbuy:"+type+":"+x.id,"Buy · "+x.price,"wh-goldbtn"))+'</div></article>';
 }
 function renderShop(){
- view="shop";titleOf("CRYSTAL SHOP","shop");const s=shopState();
- const tabs=[["skins","Letter skins"],["effects","Diamond effects"],["titles","Titles"]];
- body.innerHTML='<div class="cs-balance"><div>Available diamonds</div><strong>💎 '+actualBalance()+'</strong></div><div class="cs-tabs">'+tabs.map(([id,label])=>'<button data-wh-action="cstab:'+id+'" aria-pressed="'+(shopTab===id)+'">'+label+'</button>').join("")+'</div><div class="cs-notice" id="csNotice" role="status">'+esc(shopNotice)+'</div>'+(shopConfirm?'<div class="wh-card"><h3>Purchase '+esc(shopConfirm.name)+'?</h3><p>💎 '+shopConfirm.price+' diamonds · Permanent cosmetic</p><div class="wh-row">'+button("csconfirm","CONFIRM PURCHASE","wh-goldbtn")+button("cscancel","Cancel")+'</div></div>':"")+'<div class="cs-grid">'+shopTypes[shopTab].map(x=>shopItem(x,shopTab,s)).join("")+'</div><div class="wh-row">'+button("cscollection","My title collection")+button("close","← Home")+'</div>';
+ view="shop";titleOf("CRYSTAL SHOP","shop");const s=refreshCosmeticUnlocks();
+ if(pendingProfileShopTab){shopTab=pendingProfileShopTab;pendingProfileShopTab=null;}
+ const tabs=[["skins","Letter skins"],["effects","Diamond effects"],["titles","Titles"],["avatars","Avatars"],["banners","Banners"],["frames","Frames"]];
+ body.innerHTML='<div class="cs-balance"><div>Available diamonds</div><strong>💎 '+actualBalance()+'</strong></div><div class="cs-tabs">'+tabs.map(([id,label])=>'<button data-wh-action="cstab:'+id+'" aria-pressed="'+(shopTab===id)+'">'+label+'</button>').join("")+'</div><div class="cs-notice" id="csNotice" role="status">'+esc(shopNotice)+'</div>'+(shopConfirm?'<div class="wh-card"><h3>Purchase '+esc(shopConfirm.name)+'?</h3><p>💎 '+shopConfirm.price+' diamonds · Permanent cosmetic</p><div class="wh-row">'+button("csconfirm","CONFIRM PURCHASE","wh-goldbtn")+button("cscancel","Cancel")+'</div></div>':"")+'<div class="cs-grid">'+[...shopTypes[shopTab]].sort((a,b)=>{const group=x=>x.requirement?2:Number(x.price)>0?0:1;return group(a)-group(b)||(group(a)===0?Number(a.price)-Number(b.price):0);}).map(x=>shopItem(x,shopTab,s)).join("")+'</div><div class="wh-row">'+button("pcfromstore","My profile")+button("cscollection","My title collection")+button("close","← Home")+'</div>';
 }
 function renderTitles(){
  view="titles";titleOf("TITLE COLLECTION","titles");const s=shopState(),all=collection(),got=all.filter(t=>t.got).length;
@@ -18941,17 +19152,35 @@ function applyShop(){
 function shopAction(action){
  const [op,type,id]=action.split(":");
  if(op==="cstab"&&shopTypes[type]){shopTab=type;shopConfirm=null;shopNotice="";renderShop();}
- else if(op==="csbuy"){const x=shopTypes[type]?.find(y=>y.id===id);if(!x||!x.price||shopState().owned.includes(id))return;shopConfirm={...x,type};shopNotice="";renderShop();dialog.scrollTop=0;}
+ else if(op==="csbuy"){const x=shopTypes[type]?.find(y=>y.id===id);if(!x||!(x.price>0)||x.requirement||refreshCosmeticUnlocks().owned.includes(id))return;shopConfirm={...x,type};shopNotice="";renderShop();dialog.scrollTop=0;}
  else if(op==="cscancel"){shopConfirm=null;renderShop();}
- else if(op==="csconfirm"&&shopConfirm){const x=shopConfirm;shopConfirm=null;const s=shopState(),before=actualBalance();if(s.owned.includes(x.id)){shopNotice="Already owned.";}else if(before<x.price){shopNotice="Not enough diamonds. You need "+(x.price-before)+" more.";}else{
+ else if(op==="csconfirm"&&shopConfirm){const x=shopConfirm;shopConfirm=null;
+ if(profileTypes[x.type]){purchaseProfileCosmetic(x);return;}
+ const s=shopState(),before=actualBalance();if(s.owned.includes(x.id)){shopNotice="Already owned.";}else if(before<x.price){shopNotice="Not enough diamonds. You need "+(x.price-before)+" more.";}else{
   const previous={...s,owned:[...s.owned]};s.owned.push(x.id);try{storeShop(s);diamonds=before-x.price;saveDiamonds();shopNotice=x.name+" unlocked! You can equip it now.";if(typeof correctSound!=="undefined")playSound(correctSound);}catch{try{storeShop(previous);diamonds=before;saveDiamonds();}catch{}shopNotice="Purchase could not be saved.";}
  }renderShop();if(x.type==="effects"&&shopState().owned.includes(x.id))previewShopEffect(x.id); }
- else if(op==="csequip"){const s=shopState(),x=shopTypes[type]?.find(y=>y.id===id);if(!x||(!s.owned.includes(id)&&x.price!==0))return;s[type==="skins"?"skin":type==="effects"?"effect":"title"]=id;try{storeShop(s);applyShop();shopNotice=x.name+" equipped.";}catch{shopNotice="Could not save your selection.";}renderShop();if(type==="effects"&&shopState().effect===id)previewShopEffect(id); }
+ else if(op==="csequip"){const s=refreshCosmeticUnlocks(),x=shopTypes[type]?.find(y=>y.id===id);if(!x||(!s.owned.includes(id)&&x.price!==0))return;s[profileTypes[type]?type:type==="skins"?"skin":type==="effects"?"effect":"title"]=id;try{storeShop(s);applyShop();shopNotice=x.name+" equipped.";}catch{shopNotice="Could not save your selection.";}renderShop();if(type==="effects"&&shopState().effect===id)previewShopEffect(id); }
  else if(op==="cstitle"){const s=shopState();if(type!=="auto"&&!collection().some(x=>x.id===type&&x.got))return;s.title=type;try{storeShop(s);applyShop();}catch{return;}renderTitles();}
  else if(op==="cspreview"){previewShopEffect(type,false);}
  else if(op==="cscollection"){closeHub(()=>openHub("titles",rail.querySelector('[data-wh-open="titles"]')));}
  else if(op==="csshop"){closeHub(()=>openHub("shop",rail.querySelector('[data-wh-open="shop"]')));}
 }
+async function purchaseProfileCosmetic(selection){
+ if(busy)return;busy=true;const originalRun=dialogRun;
+ const commit=()=>{
+  const x=profileItem(selection.type,selection.id),s=refreshCosmeticUnlocks(),before=actualBalance();
+  if(!x||!(x.price>0)||x.requirement)return "This cosmetic is not purchasable.";
+  if(profileOwned(x,s))return "Already owned.";
+  if(before<x.price)return "Not enough diamonds. You need "+(x.price-before)+" more.";
+  const prior={...s,owned:[...s.owned]};s.owned.push(x.id);
+  try{storeShop(s);diamonds=before-x.price;saveDiamonds();try{playSound(correctSound);}catch{}return x.name+" unlocked! You can equip it now.";}
+  catch{try{storeShop(prior);diamonds=before;saveDiamonds();}catch{}return "Purchase could not be saved.";}
+ };
+ try{shopNotice=navigator.locks?.request?await navigator.locks.request("wordo-profile-cosmetic-purchase",commit):commit();}
+ catch{shopNotice="Purchase could not be completed. Please try again.";}
+ finally{busy=false;if(dialog.open&&dialogRun===originalRun&&section==="shop")renderShop();}
+}
+
 let lastShopBalance=actualBalance(),lastEffectTime=-Infinity;
 function playShopEffect(amount){
  const s=shopState(),fx=effects.find(x=>x.id===s.effect);
@@ -18981,7 +19210,100 @@ const priorShopDisplay=updateDiamondDisplay;updateDiamondDisplay=function(){cons
 const shopBalanceObserver=new MutationObserver(monitorShopBalance);for(const el of [$("diamonds"),$("gameDiamonds")].filter(Boolean))shopBalanceObserver.observe(el,{childList:true,characterData:true,subtree:true});
 document.addEventListener("wordo-storm-round-finished",()=>setTimeout(applyShop,0));window.addEventListener("pageshow",applyShop);
 window.addEventListener("storage",e=>{if(e.key===SHOPKEY||e.key?.startsWith("wordoLevel")||e.key==="wordoLetterStormBestV1"){applyShop();if(dialog.open&&section==="titles")renderTitles();}if(e.key==="wordoDiamonds")monitorShopBalance();});
-const priorShopSave=saveLevelData;saveLevelData=function(){const r=priorShopSave.apply(this,arguments);applyShop();return r;};
+const priorShopSave=saveLevelData;saveLevelData=function(){const r=priorShopSave.apply(this,arguments);refreshCosmeticUnlocks();applyShop();return r;};
+const PROFILE_KEY="wordoProfileIdentityV1";
+const profileIdentity=()=>{const p=read(PROFILE_KEY,{});return {name:validNickname(p?.name)?p.name:"Guest",asked:p?.asked===true};};
+function validNickname(name){return typeof name==="string"&&/^[\p{L}\p{N}][\p{L}\p{N} _-]{2,15}$/u.test(name);}
+function frameMarkup(frame){
+ if(!frame||frame.kind==="none")return "";
+ const kind=frame.kind,premium=["crystal","inferno","glacial"].includes(kind),particles=kind==="cosmic"?12:kind==="crystal"?10:kind==="inferno"?9:kind==="glacial"?7:kind==="rune"?6:3;
+ const symbols=kind==="rune"?["ᚠ","ᚱ","ᚷ","ᛟ","ᚹ","ᛞ"]:kind==="glacial"?["✧","❄","✦"]:["✦","·","✧"];
+ const points=Array.from({length:particles},(_,i)=>'<i class="pc-particle" style="--angle:'+Math.round(i*360/particles)+'deg;--delay:-'+(i*.37).toFixed(2)+'s;--i:'+i+'">'+(kind==="crystal"||kind==="inferno"?"":symbols[i%symbols.length])+'</i>').join("");
+ return '<span class="pc-frame pc-'+kind+(premium?' pc-premium':'')+'" style="--pc-color:'+frame.color+'" aria-hidden="true">'+(premium?'<img class="pc-premium-art" src="wordo-profile/frames/'+kind+'.webp" alt="" draggable="false" decoding="async"><span class="pc-premium-shine"></span>':'')+'<span class="pc-frame-ring"></span><span class="pc-frame-ring2"></span><span class="pc-frame-orbit">'+points+'</span>'+(kind==="cosmic"?'<span class="pc-cosmic-outer"><i>✦</i><i>✧</i><i>✦</i></span>':"")+'</span>';
+}
+function avatarMarkup(avatar,frame,cls=""){
+ const a=avatar||blankAvatar;
+ return '<div class="pc-avatar '+cls+((frame&&['crystal','inferno','glacial'].includes(frame.kind))?' pc-avatar-premium':'')+'"><span class="pc-avatar-face">'+(a.image?'<img src="'+a.image+'" alt="'+esc(a.name)+'" draggable="false" loading="lazy" decoding="async">':'<span class="pc-default-w" aria-label="Royal Purple W">W</span>')+'</span>'+frameMarkup(frame)+'</div>';
+}
+function profileTitle(s,a,r){
+ const all=collection(),equipped=s.title!=="auto"?all.find(t=>t.id===s.title&&t.got):null;
+ if(equipped)return equipped.name;
+ const best=all.filter(t=>t.source==="Letter Storm"&&t.got).sort((a,b)=>b.min-a.min)[0];
+ return best?.name||(a.completed>=20?"WORDO Master":null);
+}
+function profileCard(s=refreshCosmeticUnlocks()){
+ const a=adventureStats(),r=ranks[rankOf(a)],banner=profileItem("banners",s.banners)||blankBanner,t=profileTitle(s,a,r);
+ return '<section class="pc-profile" aria-label="Player profile"><div class="pc-banner"'+(banner.image?' style="--pc-banner:url(\''+banner.image+'\')"':'')+'><div class="pc-profile-inner">'+avatarMarkup(profileItem("avatars",s.avatars),profileItem("frames",s.frames))+'<div class="pc-profile-text"><span class="pc-name">'+esc(profileIdentity().name)+'</span><span class="pc-title">'+(t?"✦ "+esc(t)+" ✦":"No title equipped")+'</span><span class="pc-rank">Adventure rank: '+esc(r[0])+'</span></div></div></div><div class="pc-profile-actions">'+button("pcedit","Edit nickname")+button("pccustom:avatars","Customize profile","wh-primary")+'</div></section>';
+}
+function profileArt(x,type,s){
+ if(type==="avatars")return '<div class="cs-art pc-art">'+avatarMarkup(x,null,"pc-tile-avatar")+'</div>';
+ if(type==="banners")return '<div class="cs-art pc-banner-art">'+(x.image?'<img src="'+x.image+'" loading="lazy" decoding="async" alt="'+esc(x.name)+'">':'<span>Original purple background</span>')+'</div>';
+ return '<div class="cs-art pc-art">'+avatarMarkup(profileItem("avatars",s.avatars),x,"pc-tile-avatar")+'</div>';
+}
+function profileShopItem(x,type,s,custom=false){
+ const owned=profileOwned(x,s),active=s[type]===x.id,requirement=profileRequirements[x.requirement]||"";
+ return '<article class="cs-item pc-item" style="--cs-color:'+profileColors[x.rarity]+'">'+profileArt(x,type,s)+'<small class="cs-rarity">'+esc(x.rarity)+'</small><h3>'+esc(x.name)+'</h3><p>'+esc(requirement||x.desc)+'</p><strong class="wh-accent">'+(active?"✓ EQUIPPED":owned?(x.price===0?"FREE · OWNED":"✓ OWNED"):x.requirement?"🔒 ACHIEVEMENT":"💎 "+x.price)+'</strong><div class="cs-action">'+(owned?button((custom?"pcequip:":"csequip:")+type+":"+x.id,active?"Equipped":"Equip",active?"":"wh-primary",active):x.requirement?button("pclocked","Locked","",true):button("csbuy:"+type+":"+x.id,"Buy · "+x.price,"wh-goldbtn"))+'</div></article>';
+}
+let profileTab="avatars",profileNotice="",pendingProfileShopTab=null;
+function renderProfile(type=profileTab,resetScroll=true){
+ if(!profileTypes[type])type="avatars";
+ profileTab=type;view="profile";titleOf("CUSTOMIZE PROFILE","stats");
+ const s=refreshCosmeticUnlocks(),owned=profileTypes[type].filter(x=>profileOwned(x,s));
+ body.innerHTML=profileCard(s)+'<div class="cs-tabs">'+Object.entries(profileLabels).map(([id,label])=>'<button type="button" data-wh-action="pccustom:'+id+'" aria-pressed="'+(type===id)+'">'+label+'</button>').join("")+'</div><p class="wh-muted" role="status">'+esc(profileNotice||"Equip any cosmetic you own. Switching is free.")+'</p><div class="cs-grid">'+owned.map(x=>profileShopItem(x,type,s,true)).join("")+'</div><div class="wh-row">'+button("pcstore","Crystal Store","wh-goldbtn")+button("pcstats","← Profile")+'</div>';
+ if(resetScroll)dialog.scrollTop=0;
+}
+function handleProfileAction(action){
+ const [op,type,id]=action.split(":");
+ if(op==="pcedit"){openNickname(false);return;}
+ if(op==="pcstats"){profileNotice="";renderStats();dialog.scrollTop=0;return;}
+ if(op==="pccustom"){profileNotice="";renderProfile(type);return;}
+ if(op==="pcequip"){const s=refreshCosmeticUnlocks(),x=profileItem(type,id);if(!profileOwned(x,s))return;s[type]=id;try{storeShop(s);profileNotice=x.name+" equipped.";}catch{profileNotice="Could not save your selection.";}renderProfile(type,false);return;}
+ if(op==="pcstore"){pendingProfileShopTab=profileTab;closeHub(()=>openHub("shop",rail.querySelector('[data-wh-open="shop"]')));}
+ if(op==="pcfromstore"){closeHub(()=>openHub("stats",rail.querySelector('[data-wh-open="stats"]')));}
+}
+let nicknameDialog=null,nicknameClosing=false;
+function openNickname(first){
+ if(nicknameDialog?.open)return;
+ if(!nicknameDialog){
+  nicknameDialog=document.createElement("dialog");nicknameDialog.id="wordoNicknameDialog";nicknameDialog.setAttribute("aria-labelledby","pcNicknameTitle");
+  nicknameDialog.innerHTML='<form class="pc-nickname-form"><div class="pc-nickname-gem" aria-hidden="true">◆</div>'+avatarMarkup(blankAvatar,null,"pc-nickname-avatar")+'<h2 id="pcNicknameTitle" tabindex="-1" autofocus>Your journey begins</h2><p id="pcNicknameCopy">What shall we call you, adventurer?</p><label for="pcNicknameInput">Nickname</label><input id="pcNicknameInput" type="text" maxlength="16" placeholder="Enter your nickname" autocomplete="off" spellcheck="false"><p id="pcNicknameError" role="status">3–16 letters, numbers, spaces, underscores or hyphens.</p><button type="submit" class="pc-nickname-primary">Begin Journey</button><button type="button" class="pc-nickname-skip">Skip for now</button></form>';
+  document.body.appendChild(nicknameDialog);
+  nicknameDialog.addEventListener("submit",e=>{e.preventDefault();const name=$("pcNicknameInput").value.trim();if(!validNickname(name)){$("pcNicknameError").textContent="Choose a nickname with 3–16 valid characters.";return;}finishNickname(name);});
+  nicknameDialog.querySelector(".pc-nickname-skip").addEventListener("click",()=>finishNickname(nicknameDialog.dataset.first==="true"?"Guest":null));
+  nicknameDialog.addEventListener("cancel",e=>{e.preventDefault();finishNickname(nicknameDialog.dataset.first==="true"?"Guest":null);});
+ }
+ nicknameClosing=false;nicknameDialog.classList.remove("pc-nickname-out");
+ nicknameDialog.dataset.first=String(first);nicknameDialog.classList.toggle("pc-first",first);
+ $("pcNicknameTitle").textContent=first?"Your journey begins":"Edit your nickname";
+ $("pcNicknameCopy").textContent=first?"What shall we call you, adventurer?":"Choose the name displayed on your WORDO profile.";
+ $("pcNicknameInput").value=first?"":profileIdentity().name;
+ $("pcNicknameError").textContent="3–16 letters, numbers, spaces, underscores or hyphens.";
+ nicknameDialog.querySelector(".pc-nickname-primary").textContent=first?"Begin Journey":"Save nickname";
+ nicknameDialog.querySelector(".pc-nickname-skip").textContent=first?"Skip for now":"Cancel";
+ nicknameDialog.showModal();$("pcNicknameTitle").focus({preventScroll:true});
+ hideFloatingRewardBubble();
+}
+function finishNickname(name){
+ if(nicknameClosing)return;
+ if(name!==null)try{localStorage.setItem(PROFILE_KEY,JSON.stringify({name,asked:true}));}catch{$("pcNicknameError").textContent="Couldn't save your nickname. Please try again.";return;}
+ nicknameClosing=true;nicknameDialog.classList.add("pc-nickname-out");
+ setTimeout(()=>{nicknameDialog.close();nicknameDialog.classList.remove("pc-nickname-out");nicknameClosing=false;
+ if(dialog.open&&section==="stats"){if(view==="profile")renderProfile(profileTab,false);else renderStats();}
+ if(isHomeScreenActive())scheduleFloatingRewardBubble(1800);
+ },reduce()?0:280);
+}
+function maybeNickname(){if(!profileIdentity().asked&&!$("wordoUniverseSplash")&&!document.querySelector("dialog[open]")&&isHomeScreenActive())openNickname(true);}
+document.addEventListener("wordo-intro-finished",maybeNickname);
+window.addEventListener("pageshow",maybeNickname);
+document.addEventListener("wordo-expedition-cosmetic-progress",refreshCosmeticUnlocks);
+document.addEventListener("wordo-storm-round-finished",()=>setTimeout(refreshCosmeticUnlocks,0));
+window.addEventListener("pagehide",refreshCosmeticUnlocks);
+const visibleFrames=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>{for(const e of es)e.target.classList.toggle("pc-visible",e.isIntersecting);},{threshold:.1}):null;
+let observedFrames=[];
+function observeProfileFrames(){for(const f of observedFrames)visibleFrames?.unobserve(f);observedFrames=[...body.querySelectorAll(".pc-frame")];for(const f of observedFrames){if(visibleFrames)visibleFrames.observe(f);else f.classList.add("pc-visible");}}
+new MutationObserver(observeProfileFrames).observe(body,{childList:true});
+
+refreshCosmeticUnlocks();
 applyShop();
 
 // Keep daily reward claims even after a game-progress reset to prevent re-claiming.
@@ -19061,35 +19383,6 @@ body.level-one .animated-background #floatingLetters {opacity:.68;}
 }
 `;
     document.head.appendChild(style);
-})();
-
-/* WORDO — pin the existing Lucky Wheel launcher in the homepage top-right corner. */
-(function pinWordoLuckyWheel(){
-    const wheel=document.getElementById("wordoLuckyWheelLauncher");
-    if(!wheel)return;
-    const style=document.createElement("style");style.id="wordoFixedWheelStyles";
-    style.textContent=`
-#wordoLuckyWheelLauncher{
-    position:fixed!important;top:var(--wordo-wheel-top,90px)!important;
-    right:max(14px,env(safe-area-inset-right,0px))!important;
-    bottom:auto!important;left:auto!important;
-    margin:0!important;transform:none!important;
-}
-#wordoLuckyWheelLauncher .wl-launch-stage{animation:none!important;transform:none!important;}
-@media(max-width:700px){
-    #wordoLuckyWheelLauncher{right:max(8px,env(safe-area-inset-right,0px))!important;
-        width:min(3cm,21vw)!important;}
-    #wordoLuckyWheelLauncher .wl-launch-stage{width:100%;height:auto;aspect-ratio:1;}
-}
-`;
-    document.head.appendChild(style);
-    const navbar=document.querySelector(".navbar");
-    function positionWheel(){
-        wheel.style.setProperty("--wordo-wheel-top",Math.ceil(navbar?.offsetHeight||80)+10+"px");
-    }
-    positionWheel();
-    if(navbar&&typeof ResizeObserver==="function")new ResizeObserver(positionWheel).observe(navbar);
-    window.addEventListener("resize",positionWheel);
 })();
 
 /* WORDO — distinct Diamond Effects, visible previews, and lightweight reward bursts. */
@@ -19179,6 +19472,7 @@ function recordExpeditionClear(i){
  h.levels=Math.max(Number(h.levels)||0,save.cleared.length);h.clean=Math.max(Number(h.clean)||0,r.clean.length);
  if(save.cleared.length===10&&r.eligible){if(r.started&&Date.now()-r.started<=1800000)h.speed=true;if(!r.wrong.length&&r.clean.length===10)h.perfect=true;}
  localStorage.setItem("wordoExpeditionAchievementV1",JSON.stringify(h));
+ document.dispatchEvent(new Event("wordo-expedition-cosmetic-progress"));
 }
 const reachable=i=>i===1||save.cleared.includes(i-1);
 const next=()=>{for(let i=1;i<=10;i++)if(!save.cleared.includes(i)&&reachable(i))return i;return 10;};
@@ -19206,8 +19500,8 @@ const style=document.createElement("style");style.id="wordoExpeditionStyles";sty
 #wordoJourneyDialog::backdrop{background:#080313c9}
 #wordoJourneyDialog h2{color:#ffe49e;margin:4px 0 12px}#wordoJourneyDialog p{line-height:1.55;color:#e5d7fa}
 #wordoJourneyDialog .wdx-actions{margin-top:16px}
-#wordoJourneyDialog button,#wordoExpeditionDialog button{font:800 14px 'Trebuchet MS',Arial,sans-serif;cursor:pointer;border:1px solid #a389cf;border-radius:11px;color:#fff;background:linear-gradient(145deg,#513477,#2a1c43);padding:11px 16px;box-shadow:0 3px 8px #0004}
-#wordoJourneyDialog button:disabled,#wordoExpeditionDialog button:disabled{opacity:.55;cursor:not-allowed}
+#wordoJourneyDialog button,#wordoExpeditionDialog button:not(.navbar button){font:800 14px 'Trebuchet MS',Arial,sans-serif;cursor:pointer;border:1px solid #a389cf;border-radius:11px;color:#fff;background:linear-gradient(145deg,#513477,#2a1c43);padding:11px 16px;box-shadow:0 3px 8px #0004}
+#wordoJourneyDialog button:disabled,#wordoExpeditionDialog button:not(.navbar button):disabled{opacity:.55;cursor:not-allowed}
 #wordoJourneyDialog .wdx-primary,#wordoExpeditionDialog .wdx-primary{background:linear-gradient(#ffeb9e,#e9af42);color:#2c1737;border-color:#ffe9ac}
 #wordoJourneyDialog .wdx-danger{background:linear-gradient(#b94263,#72203b);border-color:#f693ae}
 #wordoExpeditionDialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;background:#130b26;isolation:isolate;text-align:center}
@@ -19219,11 +19513,11 @@ const style=document.createElement("style");style.id="wordoExpeditionStyles";sty
 #wordoExpeditionDialog .wdx-dust{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none}
 #wordoExpeditionDialog .wdx-dust i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c9ffe3;opacity:.5;animation:wdxSpark 9s ease-in-out infinite;animation-delay:var(--d)}
 @keyframes wdxSpark{0%,100%{transform:translateY(12px);opacity:.2}50%{transform:translateY(-30px);opacity:.85}}
-#wordoExpeditionDialog .wdx-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;background:#211333ed;border-bottom:1px solid #ad79e266;box-shadow:0 5px 15px #110c2440}
-#wordoExpeditionDialog .wdx-brand{font-size:clamp(20px,3vw,30px);font-weight:900;letter-spacing:1px;display:flex;align-items:center;gap:9px}
+
+
 #wordoExpeditionDialog .wdx-gem{display:inline-block;width:28px;height:28px;clip-path:polygon(25% 0,75% 0,100% 35%,50% 100%,0 35%);background:conic-gradient(from 25deg,#c8ffff,#22c7ff,#003eae,#72e8ff,#1f8ddd,#baffff)}
-#wordoExpeditionDialog .wdx-header-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-#wordoExpeditionDialog .wdx-balance{font-weight:900;font-size:18px;color:#a8f7ff;background:#4f277b;padding:7px 12px;border:1px solid #a47ce3;border-radius:10px}
+
+
 #wordoExpeditionDialog .wdx-content{width:min(1150px,100%);margin:auto;padding:16px 18px 26px}
 #wordoExpeditionDialog .wdx-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #wordoExpeditionDialog h1{font-size:clamp(23px,4vw,47px);line-height:1.08;letter-spacing:1px;margin:6px 0;color:#fff;text-shadow:0 3px 14px #000}
@@ -19278,8 +19572,8 @@ body:has(#wordoExpeditionDialog[open]) .animated-background *,body:has(#wordoExp
 @media(prefers-reduced-motion:reduce){#wordoExpeditionDialog *,#wordoExpeditionMode *{animation:none!important}}
 @media(max-width:620px){#wordoModeDialog #wordoModeChooser .ls-selector{grid-template-columns:repeat(2,minmax(0,1fr))}
 #wordoExpeditionMode{grid-column:1/-1;width:100%;max-width:240px;justify-self:center}#wordoModeDialog #wordoExpeditionMode .ls-art{width:100px}
-#wordoExpeditionDialog .wdx-content{padding:10px 8px 20px}#wordoExpeditionDialog .wdx-header{padding:9px 10px;gap:4px}#wordoExpeditionDialog .wdx-header button{padding:7px;font-size:11px}
-#wordoExpeditionDialog .wdx-balance{padding:6px;font-size:14px}#wordoExpeditionDialog .wdx-top{justify-content:center}#wordoExpeditionDialog .wdx-header .wdx-gem{width:20px;height:20px}
+#wordoExpeditionDialog .wdx-content{padding:10px 8px 20px}
+#wordoExpeditionDialog .wdx-top{justify-content:center}
 #wordoExpeditionDialog .wdx-node{width:37px;height:37px;border-width:2px}#wordoExpeditionDialog .wdx-card{padding:14px 10px}
 #wordoExpeditionDialog .wdx-tile{width:32px;height:38px}#wordoExpeditionDialog .wdx-tiles{gap:4px}#wordoExpeditionDialog .wdx-footer{justify-content:center}
 #wordoExpeditionDialog .wdx-light{animation:none}}
@@ -19305,7 +19599,7 @@ body.wordo-background-animations-off #wordoExpeditionMode .wdx-orbit{opacity:0!i
 #wordoExpeditionDialog.wdx-map-view .wdx-cosmic-letters{display:block}
 #wordoExpeditionDialog .wdx-cosmic-letters span{position:absolute;left:var(--lx);top:var(--ly);font:clamp(24px,3.8vw,52px) Georgia,serif;color:#b8a5ff;opacity:.35;transform:rotate(var(--lr));animation:wdxLetters 13s var(--ld) ease-in-out infinite alternate}
 @keyframes wdxLetters{to{transform:translate(12px,-24px) rotate(calc(var(--lr) + 10deg));opacity:.17}}
-#wordoExpeditionDialog.wdx-map-view .wdx-header{background:linear-gradient(100deg,#21143eee,#20132ce8);box-shadow:none;padding:10px 24px}
+
 #wordoExpeditionDialog.wdx-map-view .wdx-content{width:100%;max-width:none;min-height:calc(100dvh - 60px);padding:clamp(14px,3vh,32px) clamp(10px,2vw,30px) clamp(18px,4vh,40px);display:flex;flex-direction:column;justify-content:space-between;gap:12px}
 #wordoExpeditionDialog .wdx-map-heading{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:start;gap:12px}
 #wordoExpeditionDialog .wdx-map-heading>button{justify-self:start;margin-top:3px;border-radius:32px;background:linear-gradient(145deg,#342852d9,#20132fda);padding:10px 22px}
@@ -19345,7 +19639,7 @@ body.wordo-background-animations-off #wordoExpeditionMode .wdx-orbit{opacity:0!i
 #wordoExpeditionDialog .wdx-map-panel .wdx-panel-rule{height:60px;width:1px;background:#b9a2c6;flex:none}
 @media(max-width:767px){
 #wordoExpeditionDialog.wdx-map-view .wdx-content{min-height:calc(100dvh - 50px);padding:14px 8px 20px;gap:16px}
-#wordoExpeditionDialog.wdx-map-view .wdx-header{padding:9px 10px}
+
 #wordoExpeditionDialog .wdx-map-heading{grid-template-columns:1fr 1fr;align-items:center;gap:12px}
 #wordoExpeditionDialog .wdx-map-heading>button{grid-row:1;grid-column:1;font-size:12px;padding:9px 13px}
 #wordoExpeditionDialog .wdx-map-count{grid-row:1;grid-column:2;padding:8px 13px;font-size:13px}
@@ -19557,7 +19851,7 @@ body.wordo-background-animations-off #wordoExpeditionDialog .wdx-chest-sparkles{
 }
 /* A dedicated scroll region keeps all questions, inputs, and answers reachable. */
 #wordoExpeditionDialog[open]{display:flex;flex-direction:column;box-sizing:border-box;height:100vh;height:100dvh;max-height:100dvh;overflow:hidden!important;overscroll-behavior:contain}
-#wordoExpeditionDialog .wdx-header{flex:0 0 auto;position:relative;top:auto}
+
 #wordoExpeditionDialog .wdx-content,#wordoExpeditionDialog.wdx-map-view .wdx-content{
  flex:1 1 0;min-height:0!important;max-height:none;height:auto;margin:0 auto;
  overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;
@@ -19697,9 +19991,10 @@ jd.addEventListener("click",e=>{const action=e.target.closest("[data-j]")?.datas
 }});
 jd.addEventListener("cancel",e=>{e.preventDefault();jd.close();});
 const dialog=document.createElement("dialog");dialog.id="wordoExpeditionDialog";dialog.setAttribute("aria-label","WORDO Expedition");
-dialog.innerHTML='<div class="wdx-bg"></div><div class="wdx-light"></div><div class="wdx-dust" aria-hidden="true"></div><div class="wdx-atmosphere" aria-hidden="true"><div class="wdx-mist"></div><div class="wdx-mist other"></div><div class="wdx-starfield"></div><i class="wdx-meteor" style="--mx:82%;--my:14%;--delay:-3s"></i><i class="wdx-meteor" style="--mx:44%;--my:25%;--delay:-8s"></i><i class="wdx-meteor" style="--mx:65%;--my:6%;--delay:-11s"></i></div><div class="wdx-cosmic-letters" aria-hidden="true"><span style="--lx:6%;--ly:26%;--lr:-12deg;--ld:-1s">W</span><span style="--lx:17%;--ly:35%;--lr:10deg;--ld:-3s">O</span><span style="--lx:36%;--ly:28%;--lr:19deg;--ld:-6s">R</span><span style="--lx:68%;--ly:34%;--lr:16deg;--ld:-7s">D</span><span style="--lx:82%;--ly:43%;--lr:-8deg;--ld:-9s">O</span></div><header class="wdx-header"><div class="wdx-brand"><i class="wdx-gem"></i> WORDO</div><div class="wdx-header-tools"><span class="wdx-balance" id="wdxBalance"></span><button type="button" data-x="music" id="wdxMusic"></button></div></header><main class="wdx-content" id="wdxContent"></main><div class="wdx-curtain" aria-hidden="true"></div>';
+dialog.innerHTML='<div class="wdx-bg"></div><div class="wdx-light"></div><div class="wdx-dust" aria-hidden="true"></div><div class="wdx-atmosphere" aria-hidden="true"><div class="wdx-mist"></div><div class="wdx-mist other"></div><div class="wdx-starfield"></div><i class="wdx-meteor" style="--mx:82%;--my:14%;--delay:-3s"></i><i class="wdx-meteor" style="--mx:44%;--my:25%;--delay:-8s"></i><i class="wdx-meteor" style="--mx:65%;--my:6%;--delay:-11s"></i></div><div class="wdx-cosmic-letters" aria-hidden="true"><span style="--lx:6%;--ly:26%;--lr:-12deg;--ld:-1s">W</span><span style="--lx:17%;--ly:35%;--lr:10deg;--ld:-3s">O</span><span style="--lx:36%;--ly:28%;--lr:19deg;--ld:-6s">R</span><span style="--lx:68%;--ly:34%;--lr:16deg;--ld:-7s">D</span><span style="--lx:82%;--ly:43%;--lr:-8deg;--ld:-9s">O</span></div><div id="wdxNavbarSlot"></div><main class="wdx-content" id="wdxContent"></main><div class="wdx-curtain" aria-hidden="true"></div>';
 document.body.appendChild(dialog);
 const content=$("wdxContent"),bg=dialog.querySelector(".wdx-bg");
+const waterFX=document.createElement("div");waterFX.className="wdx-waterfx";waterFX.setAttribute("aria-hidden","true");waterFX.innerHTML='<i class="wf a"></i><i class="wf b"></i><i class="wf c"></i><i class="wf d"></i><i class="wf e"></i><i class="wf lake"></i>';bg.after(waterFX);
 dialog.querySelector(".wdx-dust").innerHTML=Array.from({length:matchMedia("(max-width:767px)").matches?7:17},(_,i)=>'<i style="left:'+(i*37%100)+'%;top:'+(i*59%100)+'%;--d:-'+(i*.83)+'s"></i>').join("");
 const desktopCoords=[[4.9,57],[15.1,39],[25,23],[35.5,59],[45,23],[55,51],[64.5,30],[74.5,60],[84.7,74],[95.1,43]];
 const phoneCoords=[[5,57],[15,39],[25,23],[35,59],[45,23],[55,51],[65,30],[75,60],[85,74],[95,43]];
@@ -19783,7 +20078,7 @@ const curtain=dialog.querySelector(".wdx-curtain");
 const noMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const fadeMs=()=>noMotion()?0:1600;
-if(typeof Image!=="undefined"){const preload=new Image();preload.src="wordo-expedition-cosmic.webp";}
+if(typeof Image!=="undefined"){const preload=new Image();preload.src="wordo-expansion/emerald-wilds.webp";}
 function setCurtain(on,instant=false){
  curtain.style.transition=instant||noMotion()?"none":"opacity 1.6s ease-in-out";
  curtain.classList.add("wdx-transition-active");
@@ -19793,7 +20088,7 @@ function releaseCurtain(){curtain.classList.remove("wdx-black","wdx-transition-a
 function beginTransition(){transitioning=true;return ++transitionSerial;}
 function transitionValid(serial){return dialog.open&&serial===transitionSerial;}
 async function revealMap(){
- const serial=beginTransition();setCurtain(true,true);dialog.showModal();startCrystal();
+ const serial=beginTransition();setCurtain(true,true);dialog.showModal();header();startCrystal();
  // Commit the opaque first frame before the fade, including when cached.
  await sleep(45);if(!transitionValid(serial))return;
  setCurtain(false);await sleep(fadeMs());if(!transitionValid(serial))return;
@@ -19847,14 +20142,17 @@ async function revealPendingUnlock(serial){
   await sleep(lightQuery.matches?220:590);if(!transitionValid(serial))return;
   node.classList.add("wdx-unlock-open");
   const duration=lightQuery.matches?650:1250;
-  if(token){token.style.setProperty("--x",dest[0]+"%");token.style.setProperty("--y",dest[1]+"%");}
-  await new Promise(resolve=>{const start=performance.now();function frame(now){if(!transitionValid(serial)){resolve();return;}const t=Math.min(1,(now-start)/duration),v=t*t*(3-2*t);roadProgress=v;roadPaint?.();if(token){const [x,y]=routeCurve(old,dest,v);token.style.setProperty("--x",x+"%");token.style.setProperty("--y",y+"%");}if(t<1)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});
+  await new Promise(resolve=>{const start=performance.now();function frame(now){if(!transitionValid(serial)){resolve();return;}const t=Math.min(1,(now-start)/duration),v=t*t*(3-2*t);roadProgress=v;roadPaint?.();if(token){const [x,y]=routeCurve(old,dest,v);token.style.setProperty("--x",x+"%");token.style.setProperty("--y",y+"%");focusMapPosition([x,y]);}if(t<1)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});
   await sleep(lightQuery.matches?430:1020);if(!transitionValid(serial))return;
   save.pendingUnlock=0;persist();showMap();
  }finally{dialog.classList.remove("wdx-unlocking");}
 }
 mapQuery.addEventListener?.("change",()=>{if(dialog.open&&!stage&&!transitioning)showMap();});
-function header(){ if(!wordoRewardFlights)$("wdxBalance").textContent="💎 "+diamonds;$("wdxMusic").textContent=musicEnabled?"♫ MUSIC ON":"♫ MUSIC OFF"; }
+const expeditionNavbar=document.querySelector("body > .navbar");
+const expeditionNavbarAnchor=document.createComment("WORDO navbar original position");
+expeditionNavbar.before(expeditionNavbarAnchor);
+function restoreExpeditionNavbar(){if(expeditionNavbar.parentNode!==expeditionNavbarAnchor.parentNode)expeditionNavbarAnchor.after(expeditionNavbar);}
+function header(){if(dialog.open&&expeditionNavbar.parentNode!==$("wdxNavbarSlot"))$("wdxNavbarSlot").append(expeditionNavbar);updateDiamondDisplay();}
 function background(art){dialog.classList.remove("wdx-map-view","wdx-music-leaving");const image=art===1?"wordo-level1-cinematic.webp":levels[art]?.introImage||"wordo-level1-cinematic.webp";bg.style.backgroundImage='linear-gradient(180deg,#100b2475,#100b24a1),url('+JSON.stringify(image)+')';}
 function status(text,bad=false){const el=$("wdxFeedback");if(el){el.textContent=text;el.classList.toggle("wdx-bad",bad);}}
 function startAttempt(i){
@@ -19889,19 +20187,24 @@ function drawExpeditionRoad(coords){
   const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}
   const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
   const x=p=>p[0]*w/100,y=p=>p[1]*h/100;
-  ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=3.5;
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=3.4;
   ctx.beginPath();ctx.moveTo(x(coords[0]),y(coords[0]));
   coords.slice(1).forEach((end,i)=>routeSegments(coords[i],end).forEach(([,c,d,e])=>ctx.bezierCurveTo(x(c),y(c),x(d),y(d),x(e),y(e))));
-  ctx.strokeStyle='#b2ceff';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=4;ctx.stroke();
+  ctx.strokeStyle='#32edff';ctx.shadowColor='#12d9ff';ctx.shadowBlur=13;ctx.lineWidth=6;ctx.stroke();ctx.shadowBlur=5;ctx.lineWidth=2.2;ctx.strokeStyle='#c8ffff';ctx.stroke();
   coords.slice(1).forEach((end,i)=>{
    if(!save.cleared.includes(i+1))return;
    const fraction=pendingLevel()===i+2?roadProgress:1;if(fraction<=0)return;
    ctx.beginPath();ctx.moveTo(x(coords[i]),y(coords[i]));
    for(let j=1;j<=Math.ceil(100*fraction);j++){const p=routeCurve(coords[i],end,Math.min(fraction,j/100));ctx.lineTo(x(p),y(p));}
-   ctx.strokeStyle='#ff414d';ctx.shadowColor='#ff3344';ctx.shadowBlur=7;ctx.stroke();
+   ctx.strokeStyle='#ff3546';ctx.shadowColor='#ff2632';ctx.shadowBlur=14;ctx.lineWidth=6;ctx.stroke();ctx.shadowBlur=3;ctx.lineWidth=2.3;ctx.strokeStyle='#ffe0c4';ctx.stroke();
   });
  }
  roadPaint=paint;paint();if(typeof ResizeObserver==='function'){routeObserver=new ResizeObserver(paint);routeObserver.observe(canvas);}
+}
+function focusMapPosition(position){
+ if(!mapQuery.matches||!position)return;
+ const scroller=content.querySelector(".wdx-map-scroll"),map=content.querySelector(".wdx-map");
+ if(scroller&&map&&map.clientWidth)scroller.scrollLeft=Math.max(0,Math.min(scroller.scrollWidth-scroller.clientWidth,position[0]/100*map.clientWidth-scroller.clientWidth/2));
 }
 function mapRoute(coords){
  return '<canvas class="wdx-road-canvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0;max-width:none;max-height:none;transform:none"></canvas>'+coords.slice(1).map((end,i)=>{const [x,y]=routeCurve(coords[i],end,.5);return '<span class="wdx-route-star '+(save.cleared.includes(i+1)?'done':'')+'" style="left:'+x+'%;top:'+y+'%" aria-hidden="true">✦</span>';}).join('');
@@ -19910,18 +20213,19 @@ const laurel='<svg class="wdx-laurel" viewBox="0 0 42 60" aria-hidden="true"><pa
 function chestMarkup(map=false,position=""){
  const colors=["#9cffff","#db94ff","#ffe092"],n=lightQuery.matches?4:10;
  const glints=Array.from({length:n},(_,i)=>{const a=i/(n||1)*Math.PI*2;return '<i style="--sx:'+Math.round(50+42*Math.cos(a))+'%;--sy:'+Math.round(50+42*Math.sin(a))+'%;--sc:'+colors[i%3]+';--sz:'+(5+i%3*2)+'px;--dx:'+Math.round(Math.cos(a)*12)+'px;--dy:'+Math.round(Math.sin(a)*16-10)+'px;--sd:-'+(i*.27)+'s;--sdur:'+(1.45+(i%3)*.33)+'s"></i>';}).join("");
- const inner='<img class="wdx-chest-art" src="wordo-expedition-treasure.webp" alt="" draggable="false"><span class="wdx-chest-sparkles" aria-hidden="true">'+glints+'</span>';
+ const inner='<img class="wdx-chest-art" src="wordo-expansion/emerald-chest.webp" alt="" draggable="false"><span class="wdx-chest-sparkles" aria-hidden="true">'+glints+'</span>';
  return map?'<button type="button" class="wdx-map-chest" data-x="mapchest" '+position+' aria-label="Level 10 treasure chest">'+inner+'</button>':'<span class="wdx-chest" role="img" aria-label="Reward chest">'+inner+'</span>';
 }
 function showMap(from=null){
- busy=false;stage=0;attempt=null;header();dialog.classList.remove("wdx-final-puzzle","wdx-victory-view");dialog.classList.add("wdx-map-view");bg.style.backgroundImage='url("wordo-expedition-cosmic.webp")';
+ busy=false;stage=0;attempt=null;header();dialog.classList.remove("wdx-final-puzzle","wdx-victory-view");dialog.classList.add("wdx-map-view");bg.style.backgroundImage='url("wordo-expansion/emerald-wilds.webp")';
  const coords=mapCoords(),current=next(),allDone=save.cleared.length===10;
  const pending=motion()?pendingLevel():0;
  if(save.pendingUnlock&&!pending){save.pendingUnlock=0;persist();}
  const dest=coords[current-1],old=pending?coords[pending-2]:dest;
  const end=coords[9];
- content.innerHTML='<div class="wdx-map-heading"><button data-x="home">⌂ HOME</button><div class="wdx-map-title"><h1>'+laurel+'<span>WORDO EXPEDITION</span>'+laurel.replace('wdx-laurel','wdx-laurel right')+'</h1><div class="wdx-gold-rule" aria-hidden="true">✦</div><p class="wdx-world">The Emerald Wilds</p></div><span class="wdx-map-count">'+save.cleared.length+' / 10 levels</span></div><div class="wdx-map-scroll"><div class="wdx-map-track"><div class="wdx-map '+(current===10&&!allDone?'wdx-final-active':'')+'">'+mapRoute(coords)+coords.map(([x,y],j)=>{const i=j+1,done=save.cleared.includes(i),waiting=i===pending,unlocked=reachable(i)&&!waiting;return '<button class="wdx-node '+(done?'wdx-done ':i===current?'wdx-current ':'')+(i===10?'wdx-final ':'')+(waiting?'wdx-unlock-pending':'')+'" style="--x:'+x+'%;--y:'+y+'%" data-level="'+i+'" aria-label="Level '+i+': '+esc(fixed[j].name)+(done?', completed':unlocked?', unlocked':', locked')+'" '+(unlocked?'':'disabled')+'><span class="wdx-medallion-shine" aria-hidden="true"></span><span class="wdx-number">'+i+'</span><span class="wdx-level-label">LEVEL</span>'+(done?'<small>✓</small>':unlocked?'':lockArt)+(waiting?unlockEffects():'')+'</button>';}).join("")+chestMarkup(true,'style="--x:'+end[0]+'%;--y:'+end[1]+'%"')+(allDone?'':'<div class="wdx-token" style="--x:'+old[0]+'%;--y:'+old[1]+'%" aria-hidden="true"><canvas class="wdx-crystal" width="128" height="164"></canvas></div>')+'<p class="wdx-chest-notice" id="wdxChestNotice" style="--notice-x:'+end[0]+'%;--notice-y:'+end[1]+'%" role="status" hidden></p></div>'+'<div class="wdx-coming-soon">COMING SOON<small>More levels await</small></div>'+'</div></div><div class="wdx-map-panel"><h2>'+(allDone?'World completed!':'Level '+current)+'</h2><i class="wdx-panel-rule" aria-hidden="true"></i><button class="wdx-primary" data-level="'+current+'" '+(pending?'disabled':'')+'>'+(allDone?'REPLAY FINAL GUARDIAN':'PLAY CHALLENGE')+'</button></div>';
+ content.innerHTML='<div class="wdx-map-heading"><button data-x="home">⌂ HOME</button><div class="wdx-map-title"><h1>'+laurel+'<span>WORDO EXPEDITION</span>'+laurel.replace('wdx-laurel','wdx-laurel right')+'</h1><div class="wdx-gold-rule" aria-hidden="true">✦</div><p class="wdx-world">The Emerald Wilds</p></div><span class="wdx-map-count">'+save.cleared.length+' / 10</span></div><div class="wdx-map-scroll"><div class="wdx-map-track"><div class="wdx-map '+(current===10&&!allDone?'wdx-final-active':'')+'">'+mapRoute(coords)+coords.map(([x,y],j)=>{const i=j+1,done=save.cleared.includes(i),waiting=i===pending,unlocked=reachable(i)&&!waiting;return '<button class="wdx-node '+(done?'wdx-done ':i===current?'wdx-current ':'')+(i===10?'wdx-final ':'')+(waiting?'wdx-unlock-pending':'')+'" style="--x:'+x+'%;--y:'+y+'%" data-level="'+i+'" aria-label="Level '+i+': '+esc(fixed[j].name)+(done?', completed':unlocked?', unlocked':', locked')+'" '+(unlocked?'':'disabled')+'><span class="wdx-medallion-shine" aria-hidden="true"></span><span class="wdx-number">'+i+'</span><span class="wdx-level-label">LEVEL</span>'+(done?'<small>✓</small>':unlocked?'':lockArt)+(waiting?unlockEffects():'')+'</button>';}).join("")+chestMarkup(true,'style="--x:'+end[0]+'%;--y:'+end[1]+'%"')+(allDone?'':'<div class="wdx-token" style="--x:'+old[0]+'%;--y:'+old[1]+'%" aria-hidden="true"><canvas class="wdx-crystal" width="128" height="164"></canvas></div>')+'<p class="wdx-chest-notice" id="wdxChestNotice" style="--notice-x:'+end[0]+'%;--notice-y:'+end[1]+'%" role="status" hidden></p></div>'+'<div class="wdx-coming-soon"><span>Coming Soon</span></div>'+'</div></div><div class="wdx-map-panel"><h2>'+(allDone?'World completed!':'Level '+current)+'</h2><i class="wdx-panel-rule" aria-hidden="true"></i><button class="wdx-primary" data-level="'+current+'" '+(pending?'disabled':'')+'>'+(allDone?'REPLAY FINAL GUARDIAN':'PLAY CHALLENGE')+'</button></div>';
  drawExpeditionRoad(coords);
+ focusMapPosition(old);requestAnimationFrame(()=>{if(dialog.open&&!stage)focusMapPosition(old);});
  startCrystal();if(dialog.open)document.dispatchEvent(new Event("wordo-shop-music-screen"));
  content.scrollTop=0;
 }
@@ -20001,7 +20305,7 @@ function renderPuzzle(){
 }
 function close(){if(dialog.open)dialog.close();document.dispatchEvent(new Event("wordo-shop-music-screen"));playRandomMusic();if(isHomeScreenActive())scheduleFloatingRewardBubble(1800);}
 card.addEventListener("click",()=>{const choice=window.wordoConfirmedModeChoice;window.wordoConfirmedModeChoice=null;if(mode.open)mode.close();hideFloatingRewardBubble();if(choice?.mode===card.id&&choice.action==="yes"){save=fresh();persist();}else{save=load();}persist();showMap();revealMap();document.dispatchEvent(new Event("wordo-shop-music-screen"));playRandomMusic();});
-dialog.addEventListener("close",()=>{stopCrystal();stopLevelUp();busy=false;transitioning=false;transitionSerial++;dialog.classList.remove("wdx-unlocking","wdx-music-leaving");releaseCurtain();document.dispatchEvent(new Event("wordo-shop-music-screen"));});
+dialog.addEventListener("close",()=>{restoreExpeditionNavbar();stopCrystal();stopLevelUp();busy=false;transitioning=false;transitionSerial++;dialog.classList.remove("wdx-unlocking","wdx-music-leaving");releaseCurtain();document.dispatchEvent(new Event("wordo-shop-music-screen"));});
 dialog.addEventListener("cancel",e=>{e.preventDefault();if(transitioning)return;if(stage)returnToMap();else close();});
 dialog.addEventListener("click",e=>{
  if(transitioning){e.preventDefault();return;}
@@ -20035,4 +20339,104 @@ dialog.addEventListener("pointerup",()=>{if(dragging&&dragOccurred&&trail.length
 dialog.addEventListener("pointercancel",()=>{dragging=false;});
 $("wordoResetYes")?.addEventListener("click",()=>{if(!$("wordoResetConfirm")?.hidden){localStorage.removeItem(KEY);localStorage.removeItem("wordoExpeditionAchievementV1");}},true);
 window.addEventListener("storage",e=>{if(e.key===KEY&&!dialog.open)save=load();});
+})();
+
+/* WORDO — Lucky Wheel rail entry, cinematic transition and golden full-page skin. */
+(function installWordoGoldenWheelPage(){
+ const style=document.createElement("style");
+ style.id="wordoGoldenWheelPageStyle";
+ style.textContent=`
+#wordoLuckyWheelLauncher{display:none!important}
+#wordoHubRail [data-wh-open="wheel"][data-wheel-available="true"]::before{
+ content:"";position:absolute;z-index:4;right:4px;bottom:4px;width:7px;height:7px;
+ border-radius:50%;background:#ffe27b;border:1px solid #fff9d8;box-shadow:0 0 7px #ffe05b;pointer-events:none;
+}
+#wordoWheelBlack{position:fixed;inset:0;z-index:2147483647;background:#000;opacity:0;
+ transition:opacity 1.5s ease-in-out;pointer-events:auto;touch-action:none;}
+#wordoWheelBlack.wl-black{opacity:1}
+body.wordo-wheel-page-active{overflow:hidden!important}
+body.wordo-wheel-page-active :is(.animated-background,#homeScreen,#wordoHubRail),
+body.wordo-wheel-page-active :is(.animated-background,#homeScreen,#wordoHubRail) *,
+body.wordo-wheel-page-active :is(.animated-background,#homeScreen,#wordoHubRail) *::before,
+body.wordo-wheel-page-active :is(.animated-background,#homeScreen,#wordoHubRail) *::after{
+ animation-play-state:paused!important;
+}
+#wordoLuckyWheelOverlay:not([hidden]){
+ z-index:2147483644;display:flex;align-items:flex-start;justify-content:center;isolation:isolate;
+ padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ background:#ffbe38;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:auto;
+}
+#wordoLuckyWheelOverlay:not([hidden])::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 42%,#fff5b6b0 0%,#ffe19144 37%,transparent 73%),
+ linear-gradient(120deg,#e97815 2%,#ffab27 25%,#ffe36b 52%,#fff09a 64%,#f79420 98%);
+ background-size:100% 100%, 240% 240%;background-position:center,0% 50%;
+ animation:wordoGoldenWheelGradient 11s ease-in-out infinite alternate;
+}
+@keyframes wordoGoldenWheelGradient{from{background-position:center,0% 50%}to{background-position:center,100% 50%}}
+#wordoLuckyWheelOverlay .wl-panel,#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel{
+ width:min(660px,100%);max-height:none;overflow:visible;margin:auto;
+ padding:clamp(12px,2.4vh,24px) 12px 18px;border:0;border-radius:0;background:none;box-shadow:none;
+ animation:none!important;color:#36143c;scrollbar-color:auto;
+}
+#wordoLuckyWheelOverlay .wl-panel::before{display:none!important}
+#wordoLuckyWheelOverlay .wl-page-header{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;
+}
+#wordoLuckyWheelOverlay .wl-balance{
+ margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;
+ font-size:15px;line-height:1;font-variant-numeric:tabular-nums;color:#fff4c9;border:1px solid #ffe9ab;border-radius:18px;
+ background:linear-gradient(150deg,#52287c,#27133e);box-shadow:0 3px 9px #8f4e3666;
+}
+#wordoLuckyWheelOverlay .wl-close,#wordoLuckyWheelOverlay.wpr-enhanced .wl-close{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;height:36px;
+ top:auto;right:auto;margin:0;padding:0 13px;border:1px solid #ffe6ae;border-radius:10px;
+ background:linear-gradient(150deg,#52287c,#27133e);box-shadow:0 3px 9px #8f4e3666;color:#fff4c9;font-size:19px;
+}
+#wordoLuckyWheelOverlay .wl-close span{font-size:11px;font-weight:800;letter-spacing:1px}
+#wordoLuckyWheelOverlay .wl-title,#wordoLuckyWheelOverlay.wpr-enhanced .wl-title{
+ margin:0 0 5px;color:#35133f;-webkit-text-fill-color:#35133f;background:none;
+ font-size:clamp(31px,5.6vw,48px);font-weight:1000;letter-spacing:1.6px;line-height:1.1;
+ filter:none;text-shadow:0 1px 0 #fff2bd,0 3px 16px #fff4bfaa;
+}
+#wordoLuckyWheelOverlay .wl-subtitle,#wordoLuckyWheelOverlay.wpr-enhanced .wl-subtitle{
+ color:#592a3c;font-size:clamp(13px,3vw,16px);font-weight:700;margin:4px 0 5px;
+}
+#wordoLuckyWheelOverlay .wl-stage,#wordoLuckyWheelOverlay.wpr-enhanced .wl-stage{
+ width:min(510px,100%,max(195px,calc(100dvh - 315px)));margin:4px auto 6px;
+ filter:drop-shadow(0 11px 20px #77354c4d);
+}
+#wordoLuckyWheelOverlay .wl-result,#wordoLuckyWheelOverlay.wpr-enhanced .wl-result{
+ color:#462044;text-shadow:none;font-size:15px;
+}
+#wordoLuckyWheelOverlay .wl-panel.wl-won .wl-result,#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel.wl-won .wl-result,
+#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel.wpr-rare .wl-result{
+ color:#512064;text-shadow:0 1px #fff6cf;font-weight:1000;
+}
+#wordoLuckyWheelOverlay .wl-timer,#wordoLuckyWheelOverlay.wpr-enhanced .wl-timer{
+ color:#52293d;font-size:13px;font-weight:700;
+}
+#wordoLuckyWheelOverlay .wl-odds,#wordoLuckyWheelOverlay .wl-odds summary,#wordoLuckyWheelOverlay.wpr-enhanced .wl-odds summary{
+ color:#49223d;font-weight:700;
+}
+#wordoLuckyWheelOverlay .wl-odds-grid span{color:#fff3dc}
+#wordoLuckyWheelOverlay .wa-bonus-box{color:#fff1d2;background:linear-gradient(150deg,#3b205f,#281742)}
+#wordoLuckyWheelOverlay .wpr-clock{background:#402552!important}
+body.wordo-wheel-page-active #wordoPrismCelebration{z-index:2147483645}
+body.wordo-background-animations-off #wordoLuckyWheelOverlay::before{animation:none!important}
+@media(min-width:901px) and (min-height:591px) and (max-height:720px){
+ #wordoHubRail .wh-items{gap:7px}
+ #wordoHubRail button[data-wh-open],#wordoHubRail #wordoAchievementsButton{--wa-size:46px;width:46px;height:46px;min-width:46px;min-height:46px;flex-basis:46px}
+}
+@media(max-width:650px){
+ #wordoLuckyWheelOverlay .wl-panel,#wordoLuckyWheelOverlay.wpr-enhanced .wl-panel{padding:9px 5px 13px}
+ #wordoLuckyWheelOverlay .wl-page-header{margin-bottom:13px}
+ #wordoLuckyWheelOverlay .wl-stage,#wordoLuckyWheelOverlay.wpr-enhanced .wl-stage{width:min(440px,100%,max(190px,calc(100dvh - 290px)))}
+}
+@media(prefers-reduced-motion:reduce){
+ #wordoWheelBlack{transition:none!important}
+ #wordoLuckyWheelOverlay::before{animation:none!important}
+}
+`;
+ document.head.appendChild(style);
 })();

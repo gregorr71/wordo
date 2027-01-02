@@ -1,0 +1,52 @@
+WORDO — BATTLE + EMERALD RELICS UPDATE
+====================================
+
+INSTALL
+1. Make a backup of your current WORDO folder.
+2. Extract this ZIP into your EXISTING WORDO website folder. Replace the
+   existing index.html, style.css and script.js when prompted.
+3. Keep the existing audio, background artwork, video, robots.txt, sitemap.xml,
+   privacy and terms files, and any other existing game assets. This ZIP updates
+   the complete code files, the full profile-cosmetics folder and the new
+   wordo-expansion/ folder; it is not a standalone copy of your older media.
+4. Keep both wordo-profile/ and wordo-expansion/ beside index.html.
+5. Test using your local web server (e.g. VS Code Live Server). Then commit and
+   push the changed files to GitHub. Cloudflare Pages will deploy as before.
+6. If necessary use Ctrl+F5 or clear cached site files, NOT saved progress.
+
+WHAT'S NEW
+- Fourth mode: WORDO Battle. A red/orange original animated sword-and-ruby
+  emblem uses the same mode card structure, animated mouse-following tilt,
+  orbital energy, embers and glowing accents.
+- Mode selection fades out before the Battle screen slowly fades in. The
+  Battle background blends red to orange over ten seconds and orange to red
+  over the next ten seconds. Graphics-off/reduced-motion options stop the
+  decorative animations.
+- Battle is a local 90-second duel. Both sides receive the same category and
+  letters and use WORDO's existing answer lists; any letter may be solved
+  once per side. Invalid answers cost time, not points. The AI schedule is
+  generated before each round based on the selected difficulty, never on
+  the player's score. It simulates missed answers and variable thinking time.
+- Each new match draws a different category from a shuffled bag. A tie uses
+  a single shared category/letter in 15-second sudden death. A correct answer
+  wins; at most three unanswered tiebreakers are allowed, ending in a draw.
+- Difficulty: Beginner 5 diamonds, Normal 10, Expert 15, Master 25, Legendary
+  40 for victories. Defeats, draws and abandoned rounds do not pay.
+- Profile records completed battles, wins, losses, draws, win rate, best
+  score, win streak and Legendary wins. Three claimable achievements:
+  First Duel (first win, 15 diamonds), Arena Veteran (10 wins, 50 diamonds),
+  Legendary Challenger (one Legendary victory, 100 diamonds).
+- Expedition Emerald Relics: separate detailed moonlit fantasy forest with
+  animated waterfall shimmer, water reflections, mist and fireflies, rendered
+  gold/jade medallion art, emerald title/control styling, illustrated purple
+  treasure chest and Play Challenge button. Fixed curved road; the red
+  completed path fills as the existing light-blue crystal moves. Horizontal
+  scrolling to the always-available Coming Soon area; on phones the current
+  crystal is brought into view.
+- Existing Expedition puzzles, saves and other modes are retained, as are
+  cosmetics and rewards. Global Reset Progress also clears Battle stats.
+- New visuals are compressed WebP assets. No external API or server, no
+  additional audio tracks. The Battle AI is a local simulation, not a remote
+  language model or secure multiplayer service.
+- Difficulty timing and rewards are initial balancing choices; real player
+  feedback may suggest later adjustments.

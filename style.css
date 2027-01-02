@@ -3574,3 +3574,274 @@ body.level-six #wordoSpaceWorld
     }
 
 }
+
+/* ==========================================================
+   WORDO PROFILE & COSMETICS — scoped to new profile controls
+   ========================================================== */
+#wordoHubDialog .pc-profile{border:1px solid #aa85d56b;background:linear-gradient(145deg,#2c1a50,#211436);border-radius:16px;overflow:hidden;min-width:0}
+#wordoHubDialog .pc-banner{position:relative;isolation:isolate;overflow:hidden;min-height:184px;display:flex;align-items:flex-end;background-image:linear-gradient(90deg,#130a28ec 0%,#180a33a0 39%,#170b2a25 75%),var(--pc-banner,radial-gradient(ellipse at 86% 20%,#7041ac80,#271149 65%));background-size:cover;background-position:center}
+#wordoHubDialog .pc-banner::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(118deg,transparent 30%,#e0c3ff15 49%,transparent 66%);transform:translateX(-100%);animation:pcBannerShine 13s ease-in-out infinite}
+@keyframes pcBannerShine{0%,30%{transform:translateX(-100%)}65%,100%{transform:translateX(100%)}}
+#wordoHubDialog .pc-profile-inner{width:100%;display:flex;gap:24px;padding:26px 26px 23px;align-items:center;text-align:left;min-width:0}
+#wordoHubDialog .pc-profile-text{display:flex;flex-direction:column;gap:7px;min-width:0;text-shadow:0 2px 6px #03010e}
+#wordoHubDialog .pc-name{font-size:clamp(23px,4vw,36px);font-weight:900;color:#fff;line-height:1.04;overflow-wrap:anywhere}
+#wordoHubDialog .pc-title{color:#ffe09c;font-weight:800;font-size:clamp(12px,2.2vw,16px);overflow-wrap:anywhere}
+#wordoHubDialog .pc-rank{color:#dbc9ff;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+#wordoHubDialog .pc-profile-actions{padding:10px 12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid #a68ad24a;background:#201333a6}
+#wordoHubDialog .pc-profile-actions button{min-height:40px;padding:8px 13px;font-size:12px}
+#wordoHubDialog .pc-art{min-height:130px;padding:18px 10px;overflow:hidden}
+#wordoHubDialog .pc-banner-art{min-height:100px;aspect-ratio:3.15;display:flex;align-items:center;justify-content:center}
+#wordoHubDialog .pc-banner-art img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+#wordoHubDialog .pc-banner-art span{font-size:12px;color:#c7b5ec}
+#wordoHubDialog .pc-item{text-align:center}
+.pc-avatar{--pc-avatar-size:104px;position:relative;isolation:isolate;flex:0 0 var(--pc-avatar-size);width:var(--pc-avatar-size);height:var(--pc-avatar-size);display:grid;place-items:center;overflow:visible}
+.pc-avatar-face{position:absolute;inset:0;z-index:2;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:2px solid #6237a0;background:radial-gradient(circle at 30% 20%,#45218b,#351078 68%,#220b50);box-shadow:0 4px 14px #0e051db0}
+.pc-avatar-face img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.pc-default-w{font-size:calc(var(--pc-avatar-size)*.58);line-height:1;font-weight:900;color:rgba(222,198,255,.28);text-shadow:0 1px 5px #1f0a5070}
+.pc-tile-avatar{--pc-avatar-size:78px}
+.pc-frame{position:absolute;inset:-10%;z-index:3;pointer-events:none;border-radius:50%;color:var(--pc-color);overflow:visible}
+.pc-frame-ring,.pc-frame-ring2,.pc-frame-orbit,.pc-cosmic-outer{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.pc-frame-ring,.pc-frame-ring2{border:2px solid var(--pc-color)}
+.pc-frame-ring{inset:2%;box-shadow:0 0 7px var(--pc-color),inset 0 0 6px var(--pc-color)}
+.pc-frame-ring2{inset:8%;opacity:.58;border-width:1px}
+.pc-frame-orbit{animation:pcOrbit 12s linear infinite;transform-origin:center}
+.pc-particle{position:absolute;left:50%;top:50%;width:13%;height:13%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:calc(var(--pc-avatar-size)*.105);line-height:1;transform-origin:center;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(calc(var(--pc-avatar-size)*-.56));color:var(--pc-color);text-shadow:0 0 5px currentColor;animation:pcTwinkle 2.8s var(--delay) ease-in-out infinite}
+.pc-frame:not(.pc-visible) *{animation-play-state:paused!important}
+@keyframes pcOrbit{to{transform:rotate(360deg)}}
+@keyframes pcCounter{to{transform:rotate(-360deg)}}
+@keyframes pcTwinkle{0%,100%{opacity:.6}50%{opacity:1}}
+/* Seven matching auras — same construction, exactly seven colorways. */
+.pc-aura .pc-frame-ring{border:2px solid var(--pc-color);box-shadow:0 0 8px var(--pc-color);animation:pcAuraGlow 3.8s ease-in-out infinite}
+.pc-aura .pc-frame-ring2{inset:6%;border-color:#ffffff75;background:transparent}
+.pc-aura .pc-frame-orbit{inset:0;animation-duration:9s}
+.pc-aura .pc-particle{width:8%;height:8%;font-size:calc(var(--pc-avatar-size)*.10)}
+@keyframes pcAuraGlow{0%,100%{opacity:.65}50%{opacity:1}}
+/* Emerald Rune: an accessible, deliberately restrained first reward. */
+.pc-rune .pc-frame-ring{border:1.5px solid #77f2b5;box-shadow:0 0 8px #46e9a280,inset 0 0 5px #41d99b60}
+.pc-rune .pc-frame-ring2{border:1px dashed #c5ffe1a0;inset:8%}
+.pc-rune .pc-frame-orbit{animation-duration:24s}
+.pc-rune .pc-particle{text-shadow:0 0 4px #5effb3;font-size:calc(var(--pc-avatar-size)*.12)}
+/* Glacial Crown: faceted ice, slow scintillation and drifting snow. */
+.pc-glacial .pc-frame-ring{border:3px solid #a4eaff;box-shadow:0 0 10px #79dfff,inset 0 0 5px #effdff}
+.pc-glacial .pc-frame-ring2{inset:3%;border:2px dotted #e8fbff;animation:pcAuraGlow 3s ease-in-out infinite}
+.pc-glacial .pc-frame-orbit{animation-duration:17s}
+.pc-glacial .pc-frame-orbit::after{content:"";position:absolute;left:16%;right:16%;top:-4%;height:27%;background:linear-gradient(140deg,#d9fcff 5%,#8cddff 40%,#4c77c2 61%,#e1fcff 85%);clip-path:polygon(0 100%,8% 38%,25% 63%,38% 13%,50% 50%,62% 0,74% 65%,92% 38%,100% 100%,80% 75%,50% 88%,20% 75%);animation:pcAuraGlow 2.8s ease-in-out infinite}
+.pc-glacial .pc-particle{font-size:calc(var(--pc-avatar-size)*.15);color:#e6fcff;text-shadow:0 0 8px #63cdfb}
+.pc-glacial .pc-particle:nth-child(even){animation:pcSnow 4s var(--delay) ease-in-out infinite}
+@keyframes pcSnow{0%,100%{opacity:.2;scale:.7}50%{opacity:1;scale:1.08}}
+/* Inferno: orange/red tongues on the exterior only. */
+.pc-inferno .pc-frame-ring{border:3px solid #ff9a54;box-shadow:0 0 11px #ff5b22,inset 0 0 6px #ffcf61;animation:pcEmberGlow 1.9s ease-in-out infinite alternate}
+.pc-inferno .pc-frame-ring2{inset:1%;border:2px dashed #ffbf713d;animation:pcCounter 10s linear infinite}
+.pc-inferno .pc-frame-orbit{animation-duration:14s}
+.pc-inferno .pc-particle{width:17%;height:27%;clip-path:polygon(0 100%,18% 68%,16% 39%,42% 52%,65% 0%,68% 28%,95% 55%,80% 100%,50% 83%);background:linear-gradient(0deg,#fff1ad 3%,#ffb643 31%,#f64a23 72%,#ee294000);filter:drop-shadow(0 0 4px #ff6200);animation:pcFlame 1.3s var(--delay) ease-in-out infinite alternate}
+.pc-inferno .pc-particle:nth-child(3n){height:19%;background:linear-gradient(0deg,#fffcd7,#ff972c 50%,transparent 100%)}
+@keyframes pcFlame{from{scale:.72 .8;opacity:.5}to{scale:1.1 1.24;opacity:1}}
+@keyframes pcEmberGlow{from{box-shadow:0 0 7px #f65525,inset 0 0 6px #ffcf61}to{box-shadow:0 0 15px #f65525,inset 0 0 7px #ffcf61}}
+/* Crystal Storm: rotating polygon facets, reverse orbit, energy pulses. */
+.pc-crystal .pc-frame-ring{border:3px solid #79eaff;box-shadow:0 0 13px #47cdfd,inset 0 0 7px #d5faff;animation:pcAuraGlow 2.7s ease-in-out infinite}
+.pc-crystal .pc-frame-ring2{inset:-2%;border:2px dashed #bff8ffb0;animation:pcCounter 6s linear infinite}
+.pc-crystal .pc-frame-orbit{animation-duration:8s}
+.pc-crystal .pc-particle{width:16%;height:24%;background:linear-gradient(125deg,#d7fbff 12%,#7fe1ff 37%,#217cbf 39%,#4ab5eb 62%,#dcfaff 63%,#488ccd 90%);clip-path:polygon(50% 0,100% 36%,80% 73%,50% 100%,0 48%,22% 23%);filter:drop-shadow(0 0 3px #8cecff);animation:pcShard 3s var(--delay) ease-in-out infinite}
+.pc-crystal .pc-particle:nth-child(even){width:11%;height:18%}
+@keyframes pcShard{0%,100%{scale:.83;opacity:.64}50%{scale:1.13;opacity:1}}
+/* Cosmic Orbit: two star paths, a tilted elliptical trail and breathing nebula. */
+.pc-cosmic .pc-frame-ring{border:2px solid #cca4ff;box-shadow:0 0 12px #9f55ff,inset 0 0 7px #bc83ff;animation:pcAuraGlow 3s ease-in-out infinite}
+.pc-cosmic .pc-frame-ring2{inset:-4%;border:2px solid #7d55ed;border-left-color:#e4caff;border-right-color:#6bf0ff;border-top-color:transparent;transform:rotate(-28deg);animation:pcCounter 11s linear infinite}
+.pc-cosmic .pc-frame-orbit{animation-duration:9s}
+.pc-cosmic .pc-particle{color:#e3c3ff;font-size:calc(var(--pc-avatar-size)*.14);text-shadow:0 0 6px #dcacff,0 0 10px #995aff}
+.pc-cosmic .pc-particle:nth-child(3n){color:#9df2ff;text-shadow:0 0 8px #45cfff}
+.pc-cosmic .pc-cosmic-outer{inset:-10%;border:1px solid #d5b5ff92;border-bottom-color:transparent;border-left-color:transparent;transform:rotate(-35deg) scaleY(.88);animation:pcCounter 15s linear infinite}
+.pc-cosmic .pc-cosmic-outer i{position:absolute;font-style:normal;color:#fff1dc;text-shadow:0 0 9px #bd7aff;font-size:calc(var(--pc-avatar-size)*.18)}
+.pc-cosmic .pc-cosmic-outer i:nth-child(1){top:0;left:50%}.pc-cosmic .pc-cosmic-outer i:nth-child(2){bottom:6%;right:6%}.pc-cosmic .pc-cosmic-outer i:nth-child(3){bottom:5%;left:10%}
+/* Nickname entry: native centered dialog, no changes to intro itself. */
+#wordoNicknameDialog{position:fixed;inset:0;margin:auto;width:min(470px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(100dvh - 26px);padding:0;border:1px solid #b98bf1;border-radius:23px;background:radial-gradient(ellipse at 50% 0,#6335a6,#27134a 65%,#1b0b32);box-shadow:0 0 40px #9859f087,0 20px 70px #080315c0;color:#f8eeff;font-family:'Trebuchet MS',Arial,sans-serif;overflow:auto;overscroll-behavior:contain}
+#wordoNicknameDialog:not([open]){display:none!important}
+#wordoNicknameDialog[open]{animation:pcNickZoom .4s ease-out both}
+#wordoNicknameDialog[open].pc-first{animation:pcNickZoom 2.5s cubic-bezier(.16,.68,.26,1) both}
+#wordoNicknameDialog[open].pc-nickname-out{animation:pcNickOut .28s ease both}
+#wordoNicknameDialog::backdrop{background:#10051fc4;backdrop-filter:blur(4px)}
+@keyframes pcNickZoom{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:scale(1)}}
+@keyframes pcNickOut{to{opacity:0;transform:scale(.9)}}
+#wordoNicknameDialog .pc-nickname-form{padding:25px 27px 22px;display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;position:relative}
+#wordoNicknameDialog .pc-nickname-avatar{--pc-avatar-size:80px;flex:none;margin:3px auto}
+#wordoNicknameDialog .pc-nickname-gem{color:#cfadff;font-size:18px;line-height:1;text-shadow:0 0 13px #cc8cff}
+#wordoNicknameDialog h2{color:#ffe2a1;font-size:clamp(23px,6vw,29px);margin:0;font-weight:900;outline:none}
+#wordoNicknameDialog p{margin:0;color:#dbcbed;font-size:14px;line-height:1.4}
+#wordoNicknameDialog label{text-align:left;color:#e5d7f8;font-size:12px;font-weight:bold;margin-top:8px}
+#wordoNicknameDialog input{display:block;width:100%;min-height:46px;border:1px solid #af8bd7;border-radius:10px;color:white;background:#1a0d33;padding:10px 13px;font:inherit;font-size:16px;outline:none;box-sizing:border-box}
+#wordoNicknameDialog input:focus{border-color:#e2c6ff;box-shadow:0 0 0 2px #a167f269}
+#wordoNicknameDialog #pcNicknameError{font-size:12px;min-height:18px;color:#e3ceff}
+#wordoNicknameDialog button{font:800 15px 'Trebuchet MS',Arial,sans-serif;cursor:pointer;min-height:44px;border-radius:10px}
+#wordoNicknameDialog .pc-nickname-primary{border:1px solid #e6bfff;background:linear-gradient(135deg,#a353ed,#6331c5);box-shadow:0 0 14px #aa60ff6d;color:white}
+#wordoNicknameDialog .pc-nickname-skip{border:0;background:transparent;color:#d4bee9;font-size:13px}
+#wordoNicknameDialog button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* Adventure victory letters — independent layer entirely BEHIND the opaque card. */
+#levelCompleteScreen{isolation:isolate}
+#levelCompleteScreen #celebrationParticles{position:absolute;inset:0;z-index:0!important;overflow:hidden;pointer-events:none}
+#levelCompleteScreen .completion-card{position:relative;z-index:2!important;isolation:isolate}
+#levelCompleteScreen .pc-victory-letter{position:absolute;display:block;pointer-events:none;color:var(--pc-letter-color);font:bold clamp(18px,3vw,40px) 'Trebuchet MS',Arial,sans-serif;line-height:1;text-shadow:0 0 7px currentColor;will-change:transform,opacity}
+#levelCompleteScreen .pc-victory-burst{left:50%;top:50%;animation:pcVictoryBurst 2s cubic-bezier(.16,.72,.26,1) forwards}
+#levelCompleteScreen .pc-victory-float{left:var(--x);bottom:-60px;opacity:0;animation:pcVictoryFloat var(--dur) linear infinite;animation-delay:var(--delay)}
+@keyframes pcVictoryBurst{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}12%{opacity:.9}70%{opacity:.7}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.85);opacity:0}}
+@keyframes pcVictoryFloat{0%{transform:translateY(0) rotate(-12deg);opacity:0}12%,87%{opacity:.2}100%{transform:translateY(calc(-100vh - 100px)) rotate(12deg);opacity:0}}
+body:has(#levelCompleteScreen[style*="display: flex"]) #floatingLetters{visibility:hidden!important}
+@media(max-width:600px){
+ #wordoHubDialog .pc-banner{min-height:145px}
+ #wordoHubDialog .pc-profile-inner{gap:17px;padding:20px 16px}
+ #wordoHubDialog .pc-profile-inner .pc-avatar{--pc-avatar-size:77px}
+ #wordoHubDialog .pc-profile-actions{justify-content:center}
+ #wordoHubDialog .pc-art{min-height:106px;padding:13px 8px}
+ #wordoHubDialog .pc-tile-avatar{--pc-avatar-size:65px}
+ #wordoHubDialog .pc-frame .pc-particle:nth-child(n+7){display:none}
+ #wordoHubDialog .pc-cosmic-outer i:nth-child(n+3){display:none}
+ #wordoHubDialog .pc-banner::after{display:none}
+ #wordoNicknameDialog .pc-nickname-form{padding:20px 18px 16px}
+}
+body.wordo-background-animations-off .pc-frame *,body.wordo-background-animations-off .pc-banner::after,body.wordo-background-animations-off .pc-victory-letter{animation-play-state:paused!important}
+body.wordo-background-animations-off .pc-victory-burst,body.wordo-background-animations-off .pc-victory-float{display:none!important}
+@media(prefers-reduced-motion:reduce){
+ .pc-frame *,.pc-banner::after,.pc-victory-letter{animation:none!important}
+ .pc-victory-letter{display:none!important}
+ #wordoNicknameDialog[open]{animation:none!important;opacity:1;transform:none}
+}
+
+/* ==========================================================
+   PROFILE REFINEMENT — high-detail premium frame art
+   ========================================================== */
+#wordoHubDialog .pc-statistics-heading {
+    display:flex;align-items:center;gap:12px;
+    color:#ffe09f;font-size:clamp(16px,2.4vw,20px);font-weight:900;
+    text-transform:uppercase;letter-spacing:1.6px;
+    padding:3px 1px 0;margin:0;
+}
+#wordoHubDialog .pc-statistics-heading::after {
+    content:"";height:1px;flex:1;background:linear-gradient(90deg,#c59af078,#c59af010);
+}
+/* Actual portrait remains the same diameter. Only the premium border is larger. */
+.pc-avatar-premium .pc-frame.pc-premium{
+    inset:-34%;z-index:1;overflow:visible;
+    border-radius:0;isolation:isolate;
+}
+.pc-avatar-premium .pc-avatar-face{z-index:3;box-shadow:0 2px 6px #08031c80;border-width:1px}
+.pc-avatar-premium:has(.pc-crystal) .pc-avatar-face{border-color:#9bdfff9c}
+.pc-avatar-premium:has(.pc-inferno) .pc-avatar-face{border-color:#e8a473a0}
+.pc-avatar-premium:has(.pc-glacial) .pc-avatar-face{border-color:#c5edffbe}
+.pc-premium .pc-premium-art{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
+    z-index:1;pointer-events:none;user-select:none;
+    filter:drop-shadow(0 2px 3px #03010f99);
+    animation:pcPremiumBreath 4.8s ease-in-out infinite;
+    transform-origin:50% 50%;
+}
+.pc-premium .pc-frame-ring,.pc-premium .pc-frame-ring2{
+    display:none!important;
+}
+.pc-premium .pc-premium-shine{
+    position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:50%;
+    opacity:.8;
+}
+.pc-premium .pc-frame-orbit{z-index:3;inset:0}
+.pc-premium .pc-frame-orbit::after{display:none!important}
+.pc-premium .pc-particle{
+    transform:translate(-50%,-50%) rotate(var(--angle)) translateY(calc(var(--pc-avatar-size)*-.71)) rotate(calc(-1 * var(--angle)));
+    clip-path:none;filter:none;background:none;line-height:1;
+    width:12%;height:12%;font-size:calc(var(--pc-avatar-size)*.12);
+}
+.pc-premium.pc-crystal .pc-frame-orbit{animation:pcOrbit 15s linear infinite}
+.pc-premium.pc-crystal .pc-premium-art{animation:pcCrystalRefraction 4.6s ease-in-out infinite}
+.pc-premium.pc-crystal .pc-premium-shine{
+    background:conic-gradient(from 25deg,transparent 0deg,#67e8ff40 32deg,transparent 57deg,transparent 180deg,#b2edff4d 213deg,transparent 244deg);
+    mask-image:radial-gradient(ellipse,transparent 0 42%,#000 46% 65%,transparent 77%);
+    animation:pcOrbit 8s linear infinite;
+}
+.pc-premium.pc-crystal .pc-particle{
+    width:7%;height:7%;background:radial-gradient(circle,#fff 0 10%,#a7f3ff 18%,#52b9ff6e 35%,transparent 72%);
+    box-shadow:none;text-shadow:none;animation:pcCrystalSpark 2.9s var(--delay) ease-in-out infinite;
+}
+.pc-premium.pc-crystal .pc-particle:nth-child(even){
+    width:5%;height:5%;background:radial-gradient(circle,#f1fbff 0 15%,#7edfff6b 35%,transparent 75%);
+}
+@keyframes pcCrystalRefraction{
+  0%,100%{filter:drop-shadow(0 2px 3px #03010f99) saturate(1.02) brightness(1)}
+  48%{filter:drop-shadow(0 0 8px #2bafff90) saturate(1.16) brightness(1.16)}
+}
+@keyframes pcCrystalSpark{0%,100%{opacity:.13;scale:.5}52%{opacity:1;scale:1.35}}
+/* Inferno, rendered lava-lit metal with warm moving light and rising embers. */
+.pc-premium.pc-inferno .pc-premium-art{animation:pcInfernoFlicker 2.6s ease-in-out infinite}
+.pc-premium.pc-inferno .pc-premium-shine::before,
+.pc-premium.pc-inferno .pc-premium-shine::after{
+    content:"";position:absolute;top:17%;width:30%;height:65%;
+    border-radius:45%;background:radial-gradient(ellipse,#ffdb8d54,#ff6d202c 43%,transparent 72%);
+    filter:blur(2px);animation:pcFireGlow 2.2s ease-in-out infinite alternate;
+}
+.pc-premium.pc-inferno .pc-premium-shine::before{left:6%;transform:rotate(-11deg)}
+.pc-premium.pc-inferno .pc-premium-shine::after{right:6%;transform:rotate(11deg);animation-delay:-.9s}
+.pc-premium.pc-inferno .pc-frame-orbit{animation:none}
+.pc-premium.pc-inferno .pc-particle,
+.pc-premium.pc-inferno .pc-particle:nth-child(3n){
+    width:4%;height:5%;border-radius:50%;
+    background:radial-gradient(ellipse,#fff1ad 0 18%,#ffd465 34%,#ff762d 50%,transparent 78%);
+    filter:drop-shadow(0 0 3px #ff8c43);
+    clip-path:none;animation:pcPremiumEmber 2.9s var(--delay) ease-out infinite;
+}
+.pc-premium.pc-inferno .pc-particle:nth-child(even){width:3%;height:4%}
+@keyframes pcInfernoFlicker{
+    0%,100%{filter:drop-shadow(0 1px 4px #b034135c) brightness(1) saturate(1.02)}
+    23%{filter:drop-shadow(0 0 7px #ff641a8c) brightness(1.13) saturate(1.15)}
+    47%{filter:drop-shadow(0 1px 5px #ff4d2070) brightness(1.04) saturate(1.09)}
+    77%{filter:drop-shadow(0 0 8px #ff9a4c80) brightness(1.18) saturate(1.08)}
+}
+@keyframes pcFireGlow{from{opacity:.28;scale:.92 .91}to{opacity:.86;scale:1.08 1.13}}
+@keyframes pcPremiumEmber{
+    0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(calc(var(--pc-avatar-size)*-.57)) rotate(calc(-1 * var(--angle)))}
+    23%{opacity:.94}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(calc(var(--pc-avatar-size)*-.74)) rotate(calc(-1 * var(--angle))) translateY(calc(var(--pc-avatar-size)*-.25))}
+}
+/* Glacial Crown, reflective ice fracture highlights and tiny snow crystals. */
+.pc-premium.pc-glacial .pc-premium-art{animation:pcGlacialShimmer 5.2s ease-in-out infinite}
+.pc-premium.pc-glacial .pc-premium-shine{
+    background:linear-gradient(132deg,transparent 28%,#ddffff20 42%,#fff5 50%,transparent 67%);
+    mask-image:radial-gradient(ellipse,transparent 0 43%,#000 46% 65%,transparent 79%);
+    animation:pcFrostSweep 6s ease-in-out infinite;
+}
+.pc-premium.pc-glacial .pc-frame-orbit{animation:pcCounter 26s linear infinite}
+.pc-premium.pc-glacial .pc-particle,.pc-premium.pc-glacial .pc-particle:nth-child(even){
+    color:#e4faff;text-shadow:0 0 5px #81ddff;opacity:.8;
+    font-size:calc(var(--pc-avatar-size)*.105);animation:pcSnowDrift 4.5s var(--delay) ease-in-out infinite;
+}
+@keyframes pcGlacialShimmer{0%,100%{filter:drop-shadow(0 1px 3px #35558f55) brightness(1)}50%{filter:drop-shadow(0 0 7px #aee8ff99) brightness(1.12)}}
+@keyframes pcFrostSweep{0%,100%{opacity:.16}50%{opacity:.8}}
+@keyframes pcSnowDrift{0%,100%{opacity:.15;scale:.7}45%{opacity:.87;scale:1.02}}
+@keyframes pcPremiumBreath{0%,100%{opacity:.95}50%{opacity:1}}
+/* The premium art is spacious in the store and never overlaps profile text. */
+#wordoHubDialog .pc-profile-inner:has(.pc-avatar-premium){gap:39px;padding-left:44px;padding-bottom:34px}
+#wordoHubDialog .pc-art:has(.pc-avatar-premium){min-height:155px;padding-top:25px;padding-bottom:25px}
+#wordoHubDialog .pc-avatar-premium.pc-tile-avatar{--pc-avatar-size:78px}
+@media(max-width:600px){
+ #wordoHubDialog .pc-profile-inner:has(.pc-avatar-premium){gap:28px;padding-left:32px;padding-right:10px;padding-bottom:29px}
+ #wordoHubDialog .pc-art:has(.pc-avatar-premium){min-height:127px;padding:20px 8px}
+ #wordoHubDialog .pc-avatar-premium.pc-tile-avatar{--pc-avatar-size:65px}
+ #wordoHubDialog .pc-premium .pc-premium-art{animation:none;filter:drop-shadow(0 2px 3px #03010f99)}
+ #wordoHubDialog .pc-premium .pc-particle:nth-child(n+7){display:none}
+}
+@media(prefers-reduced-motion:reduce){.pc-premium *,.pc-premium-shine::before,.pc-premium-shine::after{animation:none!important}}
+body.wordo-background-animations-off .pc-premium-shine::before,
+body.wordo-background-animations-off .pc-premium-shine::after,
+.pc-frame:not(.pc-visible) .pc-premium-shine::before,
+.pc-frame:not(.pc-visible) .pc-premium-shine::after{animation-play-state:paused!important}
+
+/* Expedition header: match home navigation */
+
+#wordoExpeditionDialog .wdx-header {flex:0 0 auto; position:relative; top:auto;}
+
+/* Expedition: original home navbar, independent of puzzle layout. */
+#wdxNavbarSlot { position:relative; z-index:30; flex:0 0 auto; width:100%; min-width:0; text-align:left; }
+#wdxNavbarSlot > .navbar { flex-shrink:0; visibility:visible; opacity:1; }
+/* Achievements: all cards remain reachable, including the final row. */
+#wordoAchievementsRarityDialog[open] { height:min(850px,calc(100dvh - 26px)); }
+#wordoAchievementsRarityDialog .war-list { flex:1 1 0; min-height:0; overflow-y:auto!important; overflow-x:hidden; padding-bottom:24px; }
+#wordoAchievementsRarityDialog .war-grid { grid-auto-rows:auto; align-items:stretch; }
+#wordoAchievementsRarityDialog .war-card { height:auto; min-height:0; max-height:none; overflow:visible; }
+#wordoAchievementsRarityDialog .war-detail { min-width:0; overflow:visible; }
+#wordoAchievementsRarityDialog .war-detail h4, #wordoAchievementsRarityDialog .war-detail p { white-space:normal; overflow-wrap:anywhere; max-height:none; overflow:visible; }
+@media(max-width:600px){ #wordoAchievementsRarityDialog .war-grid {grid-template-columns:minmax(0,1fr);} }
